@@ -9,6 +9,7 @@ const LogoRow = ({ duplicate = false }: { duplicate?: boolean }) => (
           src={logo}
           alt={wordmark ? name : ""}
           loading="eager"
+          fetchPriority="low"
           style={{ height, width: "auto" }}
           className={`max-w-none rounded-md ${tone === "ink" ? "brightness-0" : "grayscale"}`}
         />
