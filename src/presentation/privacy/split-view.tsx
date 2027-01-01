@@ -1,10 +1,8 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { gsap, MOTION_OK, useGSAP } from "@/presentation/motion/gsap";
 
 const START = 50;
-const SWEEP_FROM = 90;
 
 const describe = (value: number) =>
   `Public view ${Math.round(value)}%, your view ${100 - Math.round(value)}%`;
@@ -15,38 +13,11 @@ const tag =
 export const SplitView = ({ children }: { children: ReactNode }) => {
   const root = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
-  const sweep = useRef<gsap.core.Tween>(null);
 
   const show = (value: number) => {
     root.current?.style.setProperty("--at", `${value / 100}`);
     slider.current?.setAttribute("aria-valuetext", describe(value));
   };
-
-  const release = () => sweep.current?.kill();
-
-  useGSAP(() => {
-    gsap.matchMedia().add(MOTION_OK, () => {
-      const position = { value: SWEEP_FROM };
-      const follow = () => {
-        if (slider.current) slider.current.value = `${position.value}`;
-        show(position.value);
-      };
-
-      follow();
-      sweep.current = gsap.to(position, {
-        value: START,
-        duration: 1.8,
-        ease: "power3.inOut",
-        onUpdate: follow,
-        scrollTrigger: { trigger: root.current, start: "top 55%", once: true },
-      });
-
-      return () => {
-        position.value = START;
-        follow();
-      };
-    });
-  });
 
   return (
     <div
@@ -57,6 +28,7 @@ export const SplitView = ({ children }: { children: ReactNode }) => {
       <div className="absolute inset-y-0 right-0 left-(--label) overflow-hidden">
         <input
           ref={slider}
+          data-motion="sweep"
           type="range"
           min={0}
           max={100}
@@ -65,12 +37,7 @@ export const SplitView = ({ children }: { children: ReactNode }) => {
           autoComplete="off"
           aria-label="Compare the public view with your view"
           aria-valuetext={describe(START)}
-          onPointerDown={release}
-          onKeyDown={release}
-          onInput={({ currentTarget }) => {
-            release();
-            show(currentTarget.valueAsNumber);
-          }}
+          onInput={({ currentTarget }) => show(currentTarget.valueAsNumber)}
           className="peer absolute inset-0 size-full cursor-ew-resize touch-pan-y appearance-none opacity-0 [&::-moz-range-thumb]:h-full [&::-moz-range-thumb]:w-(--thumb) [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-0 [&::-webkit-slider-runnable-track]:h-full [&::-webkit-slider-thumb]:h-full [&::-webkit-slider-thumb]:w-(--thumb) [&::-webkit-slider-thumb]:appearance-none"
         />
         <div

@@ -41,13 +41,20 @@ export const Story = () => (
         <div data-motion="hero-copy" className="hero-copy">
           <h1 className="text-[clamp(2.25rem,5.4vw,4.75rem)] leading-[1.06] tracking-[-0.03em]">
             <span className="sr-only">Addressless money for chats and agents.</span>
-            <span aria-hidden className="-mb-[0.18em] block overflow-clip">
-              <span data-intro data-motion="hero-line" className="block pb-[0.18em]">
+            <span aria-hidden className="-mb-[0.18em] block overflow-y-clip">
+              <span
+                data-motion="hero-line"
+                className="block pb-[0.18em] min-[389px]:whitespace-nowrap"
+              >
                 Addressless money
               </span>
             </span>
             <span aria-hidden className="-mb-[0.18em] block overflow-clip">
-              <span data-intro data-motion="hero-line" className="grid pb-[0.18em] text-balance">
+              <span
+                data-motion="hero-line"
+                style={{ animationDelay: "0.22s" }}
+                className="grid pb-[0.18em] text-balance"
+              >
                 <span className="invisible col-start-1 row-start-1">
                   for <span className="typed-logo" />
                   {recipients[0].text}
@@ -59,7 +66,6 @@ export const Story = () => (
             </span>
           </h1>
           <div
-            data-intro
             data-motion="hero-item"
             className="mt-10 flex flex-wrap justify-center gap-3"
           >

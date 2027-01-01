@@ -1,25 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loopSeconds, takeCharacters, typedAt } from "./typing.ts";
+import { takeCharacters, typingBeats } from "./typing.ts";
 
 const phrases = ["chats.", "agents."];
 
-test("starts and ends the loop on the full first phrase", () => {
-  assert.deepEqual(typedAt(phrases, 0), { index: 0, text: "chats." });
-  assert.deepEqual(typedAt(phrases, loopSeconds(phrases)), { index: 0, text: "chats." });
+test("starts on the full first phrase and holds each phrase longest", () => {
+  const beats = typingBeats(phrases);
+  const [first] = beats;
+  assert.deepEqual([first.index, first.text], [0, "chats."]);
+  const full = beats.filter(({ index, text }) => text === phrases[index]);
+  assert.equal(full.length, phrases.length);
+  assert.ok(beats.every(({ seconds }) => seconds > 0 && seconds <= first.seconds));
 });
 
 test("only ever shows a prefix of one phrase, changing one letter at a time", () => {
-  let previous = typedAt(phrases, 0).text;
-  const seen = new Set([previous]);
-  for (let time = 0; time < loopSeconds(phrases); time += 1 / 120) {
-    const { index, text: shown } = typedAt(phrases, time);
-    assert.ok(phrases[index].startsWith(shown));
-    assert.ok(Math.abs(shown.length - previous.length) <= 1);
-    seen.add(shown);
-    previous = shown;
-  }
-  assert.ok(seen.has("agents.") && seen.has(""));
+  const beats = typingBeats(phrases);
+  beats.forEach(({ index, text }, at) => {
+    const next = beats[(at + 1) % beats.length];
+    assert.ok(phrases[index].startsWith(text));
+    assert.equal(Math.abs(next.text.length - text.length), 1);
+  });
+  assert.ok(beats.some(({ text }) => text === ""));
 });
 
 test("never splits a surrogate pair", () => {

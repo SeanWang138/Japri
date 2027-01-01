@@ -1,4 +1,20 @@
-import { gsap, ScrollTrigger, SplitText } from "@/presentation/motion/gsap";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import { MOTION_OK } from "@/presentation/motion/gsap";
+import { takeCharacters, typingBeats } from "@/presentation/motion/typing";
+
+const NEVER = 2 ** 31 - 1;
+
+const registerWithoutFrameLoop = () => {
+  const schedule = window.requestAnimationFrame;
+  window.requestAnimationFrame = () => 0;
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+  window.requestAnimationFrame = schedule;
+  ScrollTrigger.config({ syncInterval: NEVER });
+};
+
+registerWithoutFrameLoop();
 
 const part = (name: string) => `[data-motion="${name}"]`;
 
@@ -17,6 +33,7 @@ const STORY = 3.9;
 const WORD_SHIFT = 25;
 const MARQUEE_LAP = 45;
 const MARQUEE_BOOST = 5;
+const SWEEP_FROM = 90;
 const TINT = "#7f9fff";
 
 type Waypoint = { x: number; y: number; scale: number; rotation: number };
@@ -33,6 +50,8 @@ const narrowRoute: Waypoint[] = [
   { x: 0, y: 0, scale: 1, rotation: 0 },
 ];
 
+const below = (element: Element) => element.getBoundingClientRect().top >= window.innerHeight;
+
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -41,7 +60,7 @@ const spread = (count: number, total: number) => ({
   stagger: count > 1 ? (total * 0.5) / (count - 1) : 0,
 });
 
-export const navbar = () => {
+const navbar = () => {
   const header = document.querySelector<HTMLElement>(part("header"));
   if (!header) return;
 
@@ -54,17 +73,7 @@ export const navbar = () => {
   });
 };
 
-export const intro = () => {
-  gsap.set("[data-intro]", { visibility: "visible" });
-
-  gsap
-    .timeline({ defaults: { ease: "expo.out" } })
-    .from(part("hero-line"), { yPercent: 110, duration: 1.2, stagger: 0.12 }, 0.1)
-    .from(part("hero-item"), { y: 28, opacity: 0, duration: 1.1 }, 0.4)
-    .from(part("header-row"), { y: -24, opacity: 0, duration: 1 }, 0.5);
-};
-
-export const story = (wide: boolean) => {
+const story = (wide: boolean) => {
   const root = document.querySelector<HTMLElement>(part("story"));
   const stage = document.querySelector<HTMLElement>(part("stage"));
   const header = document.querySelector<HTMLElement>(part("header"));
@@ -219,64 +228,142 @@ export const story = (wide: boolean) => {
   return () => header.classList.remove("is-clear", "is-dark");
 };
 
-const hover = (garden: HTMLElement) => {
-  const find = (name: string) => garden.querySelector(`[data-garden="${name}"]`);
-  const wings = garden.querySelectorAll("[data-wing]");
-  const side = (index: number) => (index === 0 ? 1 : -1);
-  const scrollTrigger = {
-    trigger: garden.closest(part("story")) ?? garden,
-    start: "top bottom",
-    end: "bottom top",
-    toggleActions: "play pause resume pause",
+const gardens = () => {
+  const flights = select("garden").map((garden) => {
+    const scene = garden.closest(part("story"));
+    const rest = (resting: boolean) => garden.classList.toggle("is-resting", resting);
+
+    rest(below(garden));
+    ScrollTrigger.create({
+      trigger: scene ?? garden,
+      start: "top bottom",
+      end: scene ? "bottom bottom" : "bottom top",
+      onToggle: ({ isActive }) => rest(!isActive),
+    });
+
+    const butterfly = garden.querySelector(".butterfly");
+    if (!butterfly) return;
+
+    const landed = getComputedStyle(butterfly).visibility === "visible" && !below(garden);
+    gsap.set([garden, ...garden.querySelectorAll("[data-intro]")], { visibility: "visible" });
+    if (landed) return;
+
+    const flight = butterfly.animate(
+      [{ transform: "translate(36cqw, -12cqh) scale(0.35)", opacity: 0 }, {}],
+      {
+        duration: 2600,
+        delay: 300,
+        easing: "cubic-bezier(0.165, 0.84, 0.44, 1)",
+        fill: "backwards",
+      },
+    );
+    flight.pause();
+    ScrollTrigger.create({
+      trigger: garden,
+      start: "top 60%",
+      once: true,
+      onEnter: () => flight.play(),
+    });
+    return flight;
+  });
+
+  return () => flights.forEach((flight) => flight?.cancel());
+};
+
+const typedLoop = () => {
+  const root = document.querySelector<HTMLElement>(part("typed-loop"));
+  const output = root?.querySelector("[data-typed]");
+  if (!root || !output) return;
+
+  const logos = [...root.querySelectorAll<HTMLElement>("[data-phrase]")];
+  const beats = typingBeats(logos.map(({ dataset }) => dataset.phrase ?? ""));
+  let beat = 0;
+  let timer = 0;
+
+  const show = ({ index, text }: { index: number; text: string }) => {
+    output.textContent = text;
+    logos.forEach((logo, at) => {
+      logo.hidden = text === "" || at !== index;
+    });
+  };
+  const step = () => {
+    const current = beats[beat];
+    beat = (beat + 1) % beats.length;
+    show(current);
+    timer = window.setTimeout(step, current.seconds * 1000);
   };
 
-  gsap
-    .timeline({ repeat: -1, scrollTrigger, defaults: { ease: "sine.inOut" } })
-    .fromTo(
-      wings,
-      { rotationY: (index) => 58 * side(index) },
-      { rotationY: (index) => -8 * side(index), duration: 0.62 },
-    )
-    .fromTo(find("butterfly"), { y: 9 }, { y: -9, duration: 0.62 }, 0.1)
-    .to(wings, { rotationY: (index) => 58 * side(index), duration: 0.58 }, 0.66)
-    .to(find("butterfly"), { y: 9, duration: 0.58 }, 0.72);
-
-  const drift = { repeat: -1, yoyo: true, ease: "sine.inOut" };
-  gsap.fromTo(
-    find("butterfly"),
-    { x: -16, rotation: -5 },
-    { x: 18, rotation: 6, duration: 3.7, scrollTrigger, ...drift },
-  );
-  gsap.fromTo(
-    find("bloom"),
-    { rotation: -1.2 },
-    { rotation: 1.4, duration: 4.2, scrollTrigger, ...drift },
-  );
-  gsap.fromTo(
-    find("halo"),
-    { opacity: 0.55 },
-    { opacity: 1, duration: 2.4, scrollTrigger, ...drift },
-  );
-};
-
-export const gardens = () => {
-  select("garden").forEach((garden) => {
-    hover(garden);
-
-    gsap.from(garden.querySelector(".butterfly"), {
-      x: "36cqw",
-      y: "-12cqh",
-      scale: 0.35,
-      opacity: 0,
-      duration: 2.6,
-      ease: "power3.out",
-      delay: 0.3,
-      scrollTrigger: { trigger: garden, start: "top 60%" },
-    });
+  ScrollTrigger.create({
+    trigger: output,
+    start: "top bottom",
+    end: "bottom top",
+    onToggle: ({ isActive }) => {
+      window.clearTimeout(timer);
+      if (isActive) timer = window.setTimeout(step, 1000);
+    },
   });
+
+  return () => {
+    window.clearTimeout(timer);
+    show(beats[0]);
+  };
 };
 
-export const hologram = () => {
+const typedOnce = () => {
+  const node = document.querySelector<HTMLElement>(part("typed-once"));
+  if (!node?.parentElement || !below(node)) return;
+
+  const text = node.textContent;
+  const cursor = { count: 0 };
+  node.textContent = "";
+  gsap.to(cursor, {
+    count: Array.from(text).length,
+    duration: 1.8,
+    ease: "none",
+    onUpdate: () => {
+      node.textContent = takeCharacters(text, Math.round(cursor.count));
+    },
+    scrollTrigger: { trigger: node.parentElement, start: "top 72%", once: true },
+  });
+
+  return () => {
+    node.textContent = text;
+  };
+};
+
+const sweep = () => {
+  const slider = document.querySelector<HTMLInputElement>(part("sweep"));
+  if (!slider || !below(slider)) return;
+
+  const rest = slider.valueAsNumber;
+  const position = { value: SWEEP_FROM };
+  const follow = () => {
+    slider.value = `${position.value}`;
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  follow();
+  const tween = gsap.to(position, {
+    value: rest,
+    duration: 1.8,
+    ease: "power3.inOut",
+    onUpdate: follow,
+    scrollTrigger: { trigger: slider, start: "top 55%", once: true },
+  });
+
+  const release = () => tween.kill();
+  slider.addEventListener("pointerdown", release);
+  slider.addEventListener("keydown", release);
+
+  return () => {
+    slider.removeEventListener("pointerdown", release);
+    slider.removeEventListener("keydown", release);
+    position.value = rest;
+    follow();
+  };
+};
+
+const hologram = () => {
   const sign = document.querySelector<HTMLElement>(part("hologram"));
   if (!sign) return;
 
@@ -296,32 +383,32 @@ export const hologram = () => {
     .fromTo(sign, { yPercent: 62, opacity: 0 }, { yPercent: 0, opacity: 1 }, 0.1);
 };
 
-export const marquee = () => {
+const marquee = () => {
   const strip = document.querySelector<HTMLElement>(part("marquee"));
-  if (!strip) return;
+  const track = document.querySelector<HTMLElement>(part("marquee-track"));
+  if (!strip || !track) return;
 
-  const loop = gsap.to(part("marquee-track"), {
-    xPercent: -50,
-    duration: MARQUEE_LAP,
-    ease: "none",
-    repeat: -1,
+  const loop = track.animate([{ transform: "none" }, { transform: "translateX(-50%)" }], {
+    duration: MARQUEE_LAP * 1000,
+    iterations: Infinity,
   });
-  loop.totalTime(MARQUEE_LAP * 100);
+  loop.currentTime = MARQUEE_LAP * 100_000;
+  loop.pause();
 
   let heading = 1;
   const cruise = () =>
-    gsap.to(loop, { timeScale: heading, duration: 1.2, ease: "power2.out", overwrite: true });
+    gsap.to(loop, { playbackRate: heading, duration: 1.2, ease: "power2.out", overwrite: true });
 
   ScrollTrigger.create({
     trigger: strip,
     start: "top bottom",
     end: "bottom top",
-    onToggle: ({ isActive }) => loop.paused(!isActive),
+    onToggle: ({ isActive }) => (isActive ? loop.play() : loop.pause()),
     onUpdate: ({ direction, getVelocity }) => {
       heading = direction;
       const boost = gsap.utils.clamp(0, MARQUEE_BOOST, Math.abs(getVelocity()) / 400);
       gsap.to(loop, {
-        timeScale: heading * (1 + boost),
+        playbackRate: heading * (1 + boost),
         duration: 0.2,
         overwrite: true,
         onComplete: cruise,
@@ -329,18 +416,19 @@ export const marquee = () => {
     },
   });
 
-  const rest = () => gsap.to(loop, { timeScale: 0, duration: 0.5, overwrite: true });
+  const rest = () => gsap.to(loop, { playbackRate: 0, duration: 0.5, overwrite: true });
   strip.addEventListener("pointerenter", rest);
   strip.addEventListener("pointerleave", cruise);
 
   return () => {
+    loop.cancel();
     strip.removeEventListener("pointerenter", rest);
     strip.removeEventListener("pointerleave", cruise);
   };
 };
 
-export const reveals = () => {
-  select("words").forEach((heading) => {
+const reveals = () => {
+  select("words").filter(below).forEach((heading) => {
     const { words } = SplitText.create(heading, { type: "words" });
     gsap.from(words, {
       opacity: 0,
@@ -352,7 +440,7 @@ export const reveals = () => {
     });
   });
 
-  select("panel").forEach((panel) => {
+  select("panel").filter(below).forEach((panel) => {
     gsap.from(panel, {
       y: () => window.innerHeight * 0.1,
       scale: 0.94,
@@ -362,7 +450,7 @@ export const reveals = () => {
     });
   });
 
-  select("group").forEach((group) => {
+  select("group").filter(below).forEach((group) => {
     gsap.from(group.children, {
       xPercent: 4,
       opacity: 0,
@@ -377,4 +465,21 @@ export const reveals = () => {
     ease: "power2.out",
     scrollTrigger: { trigger: part("closing"), start: "top 100%", end: "top 35%", scrub: 1 },
   });
+};
+
+export const play = (scope: HTMLElement) => {
+  const context = gsap.context(() => {
+    navbar();
+
+    const media = gsap.matchMedia();
+    media.add(MOTION_OK, () => {
+      reveals();
+      hologram();
+    });
+    [gardens, typedLoop, typedOnce, sweep, marquee].forEach((scene) => media.add(MOTION_OK, scene));
+    media.add(`${MOTION_OK} and (width >= 64rem)`, () => story(true));
+    media.add(`${MOTION_OK} and (width < 64rem)`, () => story(false));
+  }, scope);
+
+  return () => context.revert();
 };

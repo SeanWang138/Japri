@@ -6,7 +6,7 @@ import { primaryButton } from "@/presentation/ui/button";
 
 export const SiteHeader = () => (
   <header data-motion="header" className="site-header">
-    <div data-intro data-motion="header-row" className="flex h-full items-center">
+    <div data-motion="header-row" className="flex h-full items-center">
       <a href="#top" className="flex items-center gap-2.5">
         <BrandTile size={28} />
         <Wordmark className="h-[26px] w-auto translate-y-[2px]" />

@@ -1,29 +1,23 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { gsap, MOTION_OK, useGSAP } from "@/presentation/motion/gsap";
-import { gardens, hologram, intro, marquee, navbar, reveals, story } from "@/presentation/motion/scenes";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export const LandingMotion = ({ children }: { children: ReactNode }) => {
   const root = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
-      navbar();
+  useEffect(() => {
+    let mounted = true;
+    let stop: (() => void) | undefined;
 
-      const media = gsap.matchMedia();
-      media.add(MOTION_OK, () => {
-        intro();
-        gardens();
-        reveals();
-        hologram();
-      });
-      media.add(MOTION_OK, marquee);
-      media.add(`${MOTION_OK} and (width >= 64rem)`, () => story(true));
-      media.add(`${MOTION_OK} and (width < 64rem)`, () => story(false));
-    },
-    { scope: root },
-  );
+    void import("@/presentation/motion/scenes").then(({ play }) => {
+      if (mounted && root.current) stop = play(root.current);
+    });
+
+    return () => {
+      mounted = false;
+      stop?.();
+    };
+  }, []);
 
   return (
     <div ref={root} className="overflow-x-clip">

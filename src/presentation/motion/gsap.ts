@@ -1,9 +1,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+gsap.registerPlugin(useGSAP);
 
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
@@ -14,4 +12,4 @@ export const flutter = (glyph: Element, beats: number) =>
     { scaleX: 0.25, duration: 0.15, ease: "sine.inOut", repeat: beats * 2 - 1, yoyo: true },
   );
 
-export { gsap, ScrollTrigger, SplitText, useGSAP };
+export { gsap, useGSAP };
