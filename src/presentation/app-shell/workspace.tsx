@@ -1,36 +1,39 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext } from "react";
 import type { StoreApi, UseBoundStore } from "zustand";
 import type { JapriGateway } from "@/application/japri-gateway";
-import { appGateway, demoGateway } from "@/infrastructure/japri-gateway";
 
-type WorkspaceId = "app" | "demo";
-
-const gateways: Record<WorkspaceId, JapriGateway> = { app: appGateway, demo: demoGateway };
-
-const paths = {
-  app: { send: "/app", recover: "/recover", connect: "/mcp" },
-  demo: { send: "/demo", recover: "/demo/recover", connect: "/demo/mcp" },
+export type Workspace = {
+  gateway: JapriGateway;
+  paths: { send: string; recover: string; connect: string };
 };
 
-const WorkspaceContext = createContext<WorkspaceId>("app");
+export const WorkspaceContext = createContext<Workspace | null>(null);
 
-export const Workspace = ({ id, children }: { id: WorkspaceId; children: ReactNode }) => (
-  <WorkspaceContext value={id}>{children}</WorkspaceContext>
-);
+const useWorkspace = () => {
+  const workspace = useContext(WorkspaceContext);
+  if (!workspace) throw new Error("This screen needs a workspace around it");
+  return workspace;
+};
 
-export const usePaths = () => paths[useContext(WorkspaceContext)];
+export const usePaths = () => useWorkspace().paths;
 
 export const bindStore = <State,>(
   createStore: (gateway: JapriGateway) => UseBoundStore<StoreApi<State>>,
 ) => {
-  const stores = { app: createStore(gateways.app), demo: createStore(gateways.demo) };
+  const stores = new Map<JapriGateway, UseBoundStore<StoreApi<State>>>();
+
+  const storeFor = (gateway: JapriGateway) => {
+    const store = stores.get(gateway) ?? createStore(gateway);
+    stores.set(gateway, store);
+    return store;
+  };
 
   function useWorkspaceStore(): State;
   function useWorkspaceStore<Slice>(selector: (state: State) => Slice): Slice;
   function useWorkspaceStore<Slice>(selector?: (state: State) => Slice) {
-    const useStore = stores[useContext(WorkspaceContext)];
+    const useStore = storeFor(useWorkspace().gateway);
     return useStore(selector ?? ((state) => state as unknown as Slice));
   }
 

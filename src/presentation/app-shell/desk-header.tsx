@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HomeLink } from "@/presentation/app-shell/home-link";
 import { usePaths } from "@/presentation/app-shell/workspace";
-import { BrandTile, Wordmark } from "@/presentation/ui/brand";
 
 export const DeskHeader = () => {
   const pathname = usePathname();
@@ -16,10 +16,7 @@ export const DeskHeader = () => {
 
   return (
     <header className="flex flex-wrap items-center gap-x-12 px-4 pt-3 md:px-6">
-      <Link href="/" aria-label="Japri home" className="flex min-h-12 items-center gap-2.5">
-        <BrandTile size={28} />
-        <Wordmark className="h-[26px] w-auto translate-y-[2px]" />
-      </Link>
+      <HomeLink className="min-h-12" />
       <nav aria-label="App" className="-mx-3 flex max-sm:w-[calc(100%+24px)]">
         {destinations.map(({ href, label }) => (
           <Link

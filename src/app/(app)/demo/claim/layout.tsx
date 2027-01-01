@@ -1,1 +1,1 @@
-export { default } from "@/app/(app)/claim/layout";
+export { default } from "@/app/(app)/(live)/claim/layout";
