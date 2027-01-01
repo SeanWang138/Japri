@@ -11,6 +11,18 @@
   --color-alert: #b42336;
   --font-sans: var(--font-onest);
   --font-mono: var(--font-azeret-mono);
+
+  --color-beam-strong: #2443a8;
+  --color-beam-tint: #edf2ff;
+  --color-verified: #0f9d68;
+  --color-verified-text: #0a7049;
+  --color-verified-tint: #e7f7f0;
+  --color-signal: #d93829;
+  --color-signal-text: #b82a1d;
+  --color-signal-tint: #fdecec;
+  --color-void-raised: #0b1230;
+  --color-void-line: #1b2447;
+  --color-void-ink: #f4f6ff;
 }
 
 @layer base {
@@ -44,9 +56,22 @@
     outline-offset: 3px;
   }
 
-  button:not(:disabled),
-  label:has(input[type="radio"], input[type="checkbox"]) {
+  a[href],
+  button,
+  summary,
+  select,
+  [role="button"],
+  [role="tab"],
+  label:has(input[type="radio"], input[type="checkbox"], input[type="file"]),
+  input:is([type="radio"], [type="checkbox"], [type="file"], [type="range"], [type="submit"]),
+  ::file-selector-button {
     cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"],
+  label:has(:disabled) {
+    cursor: not-allowed;
   }
 }
 
@@ -78,6 +103,33 @@
   }
 }
 
+@utility pixel-fill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 -24px 0 0;
+    z-index: -1;
+    background:
+      linear-gradient(var(--fill), var(--fill)) left / calc(100% - 24px) 100% no-repeat,
+      conic-gradient(var(--fill) 25%, transparent 0 50%, var(--fill) 0 75%, transparent 0) right top /
+        8px 8px repeat-y,
+      conic-gradient(transparent 25%, var(--fill) 0 50%, transparent 0 75%, var(--fill) 0) right 8px top /
+        16px 8px repeat-y;
+    transform: translateX(-101%);
+    transition: transform 0.28s steps(10, end);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled)::before {
+      transform: none;
+    }
+  }
+}
+
 @utility display {
   font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 1.08;
@@ -86,6 +138,73 @@
 }
 
 @layer components {
+  .app-sky {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    overflow: hidden;
+    background: linear-gradient(
+      to bottom,
+      #ffffff 0%,
+      #eef3ff 26%,
+      #b9ceff 52%,
+      #5f86e6 74%,
+      #1f3f98 90%,
+      #0b1740 100%
+    );
+  }
+
+  .garden-still {
+    background: none;
+
+    & .garden-meadow {
+      bottom: -9cqh;
+      mask-image: linear-gradient(to bottom, transparent 20%, black 70%);
+    }
+
+    & .garden-bloom {
+      top: 74cqh;
+      left: calc(86% - 26.4cqh);
+    }
+
+    & .butterfly {
+      --size: min(20cqh, 40cqw);
+      top: calc(64cqh - var(--size) / 2);
+      left: calc(86% - var(--size) / 2);
+    }
+
+    & .butterfly-wing-left {
+      animation: wing-left 0.62s ease-in-out infinite alternate;
+    }
+
+    & .butterfly-wing-right {
+      animation: wing-right 0.62s ease-in-out infinite alternate;
+    }
+  }
+
+  .conduit-wire {
+    background-image: linear-gradient(to right, currentColor 50%, transparent 50%);
+    background-size: 10px 2px;
+    background-repeat: repeat-x;
+    background-position: 0 50%;
+  }
+
+  .conduit-wire-live {
+    animation: conduit-flow 0.5s linear infinite;
+  }
+
+  .conduit-pulse {
+    animation: conduit-pulse 1.4s ease-in-out infinite;
+  }
+
+  .spring-in {
+    animation: spring-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  .rise-in {
+    animation: rise-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
   .garden {
     position: absolute;
     inset: 0;
@@ -199,6 +318,135 @@
     }
   }
 
+  .hologram,
+  .hologram-beam {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .hologram {
+    --sheen: 0%;
+    top: 38cqh;
+    left: 0;
+    width: 100%;
+    height: 0.86em;
+    font-size: min(29cqw, 46cqh);
+    font-weight: 700;
+    line-height: 0.86;
+    letter-spacing: -0.015em;
+    text-align: center;
+    mask-image: linear-gradient(to bottom, black 52%, rgb(0 0 0 / 0.6) 74%, transparent 98%);
+
+    @media (width < 48rem) {
+      top: 49cqh;
+    }
+  }
+
+  .hologram-layer {
+    position: absolute;
+    inset: 0;
+    color: transparent;
+  }
+
+  .hologram-fill {
+    background:
+      repeating-linear-gradient(to bottom, rgb(3 6 15 / 0.62) 0 2px, transparent 2px 5px),
+      linear-gradient(
+        112deg,
+        #16307f 0%,
+        #3259d6 14%,
+        #9be7ff 24%,
+        #dce8ff 29%,
+        #8fb0ff 36%,
+        #2443a8 50%,
+        #16307f 50%,
+        #3259d6 64%,
+        #9be7ff 74%,
+        #dce8ff 79%,
+        #8fb0ff 86%,
+        #2443a8 100%
+      );
+    background-position:
+      0 0,
+      var(--sheen) 0;
+    background-size:
+      100% 100%,
+      200% 100%;
+    background-clip: text;
+    opacity: 0.72;
+  }
+
+  .hologram-edge {
+    -webkit-text-stroke: 1.5px rgb(214 228 255 / 0.85);
+  }
+
+  .hologram-ghost-cool {
+    -webkit-text-stroke: 1px rgb(120 226 255 / 0.55);
+    translate: -0.012em 0.004em;
+  }
+
+  .hologram-ghost-warm {
+    -webkit-text-stroke: 1px rgb(90 124 255 / 0.7);
+    translate: 0.014em -0.004em;
+  }
+
+  .hologram-scan {
+    position: absolute;
+    inset: 0;
+    height: 14%;
+    background: linear-gradient(to bottom, transparent, rgb(150 190 255 / 0.16) 88%, rgb(200 222 255 / 0.6));
+    mask-image: linear-gradient(to right, transparent 4%, black 30%, black 70%, transparent 96%);
+  }
+
+  .hologram-beam {
+    top: 48cqh;
+    left: 6cqw;
+    width: 88cqw;
+    height: 40cqh;
+    background: conic-gradient(
+      from 0deg at 50% 104%,
+      rgb(143 176 255 / 0.34) 0deg,
+      rgb(110 146 255 / 0.16) 34deg,
+      transparent 62deg 298deg,
+      rgb(110 146 255 / 0.16) 326deg,
+      rgb(143 176 255 / 0.34) 360deg
+    );
+    mask-image: linear-gradient(to top, black, transparent 88%);
+  }
+
+  .typed-logo {
+    display: inline-grid;
+    width: 0.86em;
+    height: 0.86em;
+    margin-right: 0.2em;
+    place-items: center;
+    background: var(--color-beam);
+    clip-path: polygon(
+      0 12%, 12% 12%, 12% 0, 88% 0, 88% 12%, 100% 12%,
+      100% 88%, 88% 88%, 88% 100%, 12% 100%, 12% 88%, 0 88%
+    );
+    position: relative;
+    top: -0.1em;
+    margin-block: -0.25em;
+    animation: spring-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .typed-caret {
+    display: inline-block;
+    width: 0.07em;
+    height: 0.78em;
+    margin-left: 0.08em;
+    margin-right: -0.15em;
+    background: #8fb0ff;
+    vertical-align: -0.06em;
+    animation: caret-blink 1.1s steps(1) infinite;
+  }
+
   .stage-frame {
     position: relative;
     isolation: isolate;
@@ -256,6 +504,50 @@
     z-index: 10;
     border-radius: 1rem 1rem 0 0;
     background: var(--color-paper);
+  }
+}
+
+@keyframes wing-left {
+  to {
+    transform: rotateY(-6deg);
+  }
+}
+
+@keyframes wing-right {
+  to {
+    transform: rotateY(6deg);
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes conduit-flow {
+  to {
+    background-position-x: 10px;
+  }
+}
+
+@keyframes conduit-pulse {
+  50% {
+    box-shadow: 0 0 0 8px rgb(50 89 214 / 0.16);
+  }
+}
+
+@keyframes spring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 
@@ -376,6 +668,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .typed-caret {
+    display: none;
+  }
+
   *,
   ::before,
   ::after {
