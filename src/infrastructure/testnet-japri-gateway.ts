@@ -15,7 +15,7 @@ import {
   type ClaimPayload,
   type Vault,
 } from "@/domain/vault";
-import { connectNoirWallet } from "@/infrastructure/noir-wallet";
+import { connectNoirWallet, disconnectNoirWallet } from "@/infrastructure/noir-wallet";
 import { factoryAbi, tokenAbi } from "@/protocol/abi";
 import { cancelKey, claimKey } from "@/protocol/keys";
 import { MAX_DEADLINE_SECONDS, type RelayFailure, type RelayRequest, type RelayResult } from "@/protocol/relay";
@@ -273,6 +273,12 @@ export const createTestnetJapriGateway = (): JapriGateway => {
       const wallet = await connectNoirWallet();
       seed = wallet.seed;
       return { address: wallet.address };
+    },
+
+    disconnectWallet: async () => {
+      seed = null;
+      importedKeys.clear();
+      await disconnectNoirWallet();
     },
 
     quote: async (netCents) => ({

@@ -43,6 +43,7 @@ export type ClaimOutcome =
 
 export type JapriGateway = {
   connectWallet: () => Promise<ZecWallet>;
+  disconnectWallet: () => Promise<void>;
   quote: (netCents: number) => Promise<Quote>;
   prepareVault: (request: HandoffRequest) => Promise<PreparedVault>;
   fundVault: (

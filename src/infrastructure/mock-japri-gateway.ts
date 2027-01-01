@@ -107,6 +107,8 @@ export const createMockJapriGateway = ({ claimPath, storageKey }: MockOptions): 
       return { address: `u1${randomHex(30)}` };
     },
 
+    disconnectWallet: async () => undefined,
+
     quote: async (netCents) => {
       await wait(500);
       const fundCents = fundingCents(netCents);

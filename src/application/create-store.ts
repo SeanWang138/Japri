@@ -5,8 +5,8 @@ import {
   type JapriGateway,
   type PreparedVault,
   type Quote,
-  type ZecWallet,
 } from "@/application/japri-gateway";
+import { onDisconnect, walletStoreFor } from "@/application/wallet-store";
 import { reviewDraft, type Draft } from "@/domain/handoff";
 import type { Vault } from "@/domain/vault";
 
@@ -16,7 +16,6 @@ type CreateState = {
   step: CreateStep;
   draft: Draft;
   busy: "connecting" | "preparing" | "quoting" | null;
-  wallet: ZecWallet | null;
   quote: Quote | null;
   prepared: PreparedVault | null;
   backedUp: boolean;
@@ -41,7 +40,6 @@ const initialState: CreateState = {
   step: "amount",
   draft: { amount: "10", locked: false, question: "", answer: "" },
   busy: null,
-  wallet: null,
   quote: null,
   prepared: null,
   backedUp: false,
@@ -56,6 +54,11 @@ const gatewayError = (message: string) => ({ source: "gateway" as const, message
 export const createCreateStore = (gateway: JapriGateway) =>
   create<CreateState & CreateActions>()((set, get) => {
     let latestLoad = 0;
+
+    onDisconnect(gateway, () => {
+      latestLoad++;
+      set(({ draft }) => ({ ...initialState, draft }));
+    });
 
     return {
       ...initialState,
@@ -77,12 +80,13 @@ export const createCreateStore = (gateway: JapriGateway) =>
 
         set({ busy: "connecting", error: null });
         try {
-          const wallet = get().wallet ?? (await gateway.connectWallet());
-          set({ wallet, busy: "preparing" });
+          const wallet = await walletStoreFor(gateway).getState().connect();
+          set({ busy: "preparing" });
           const [prepared, quote] = await Promise.all([
             gateway.prepareVault(review.request),
             gateway.quote(review.request.netCents),
           ]);
+          if (walletStoreFor(gateway).getState().wallet !== wallet) return;
           set({ step: "backup", prepared, quote, backedUp: false });
         } catch (problem) {
           const fallback = "That did not go through. Nothing was paid. Try again.";
@@ -120,9 +124,11 @@ export const createCreateStore = (gateway: JapriGateway) =>
           await gateway.fundVault(prepared.vault.address, (fundingStage) =>
             set({ fundingStage }),
           );
+          if (get().prepared !== prepared) return;
           set({ step: "ready" });
           void get().loadLinks();
         } catch (problem) {
+          if (get().prepared !== prepared) return;
           const fallback = "The payment did not go through. Your backup still works. Try again.";
           set({ step: "backup", error: gatewayError(explain(problem, fallback)) });
         }
@@ -135,7 +141,7 @@ export const createCreateStore = (gateway: JapriGateway) =>
       },
 
       startOver: () =>
-        set(({ wallet, links, linksFailed }) => ({ ...initialState, wallet, links, linksFailed })),
+        set(({ links, linksFailed }) => ({ ...initialState, links, linksFailed })),
 
       loadLinks: async () => {
         const load = ++latestLoad;

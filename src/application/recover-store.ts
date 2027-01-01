@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { explain, type JapriGateway, type ZecWallet } from "@/application/japri-gateway";
+import { explain, type JapriGateway } from "@/application/japri-gateway";
+import { onDisconnect, walletStoreFor } from "@/application/wallet-store";
 import { formatUsd } from "@/domain/handoff";
 import { isAddress, parseRecoveryFile, type Vault } from "@/domain/vault";
 
@@ -16,7 +17,6 @@ type Lookup = "connecting" | "scanning" | "samples";
 type RecoverState = {
   lookup: Lookup | null;
   lookupError: string | null;
-  wallet: ZecWallet | null;
   importing: boolean;
   importError: string | null;
   importNotice: string | null;
@@ -39,7 +39,6 @@ const MAX_BACKUP_BYTES = 100 * 1024;
 const initialState: RecoverState = {
   lookup: null,
   lookupError: null,
-  wallet: null,
   importing: false,
   importError: null,
   importNotice: null,
@@ -66,6 +65,8 @@ export const createRecoverStore = (gateway: JapriGateway) =>
         };
       });
     };
+
+    onDisconnect(gateway, () => set(initialState));
 
     const setJob = (address: string, job?: VaultJob) =>
       set(({ jobs }) => ({ jobs: { ...jobs, [address]: job } }));
@@ -102,10 +103,10 @@ export const createRecoverStore = (gateway: JapriGateway) =>
 
         set({ lookup: "connecting", lookupError: null });
         try {
-          const wallet = get().wallet ?? (await gateway.connectWallet());
+          await walletStoreFor(gateway).getState().connect();
           set({ lookup: "scanning" });
           await refresh(gateway.scanVaults);
-          set({ lookup: null, wallet });
+          set({ lookup: null });
         } catch (problem) {
           set({
             lookup: null,

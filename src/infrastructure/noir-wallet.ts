@@ -46,3 +46,9 @@ export const connectNoirWallet = async (): Promise<ConnectedWallet> => {
     throw new GatewayError("NoirWallet did not approve the connection. Unlock it and try again.");
   }
 };
+
+export const disconnectNoirWallet = async (): Promise<void> => {
+  const { ZcashClient, getZcashProvider } = await import("@noir-wallet/sdk/chains/zcash");
+  const provider = getZcashProvider();
+  if (provider) await new ZcashClient(provider).disconnect();
+};
