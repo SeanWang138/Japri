@@ -16,7 +16,7 @@ export type VaultStatus =
   | "returned"
   | "swept";
 
-export type ZecReceiver = "shielded" | "transparent" | "testnet";
+export type ZecReceiver = "shielded" | "transparent" | "test-zec" | "test-usdt";
 
 export type Vault = {
   index: number;
