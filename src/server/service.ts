@@ -43,6 +43,7 @@ export const withinLimits = (request: Request): boolean => {
 };
 
 export const readJson = async (request: Request): Promise<unknown> => {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return null;
   const body = await request.text();
   if (body.length > MAX_BODY_BYTES) return null;
   try {
