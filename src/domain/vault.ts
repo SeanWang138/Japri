@@ -16,7 +16,7 @@ export type VaultStatus =
   | "returned"
   | "swept";
 
-export type ZecReceiver = "shielded" | "transparent";
+export type ZecReceiver = "shielded" | "transparent" | "testnet";
 
 export type Vault = {
   index: number;
@@ -26,12 +26,12 @@ export type Vault = {
   balanceCents: number;
   question: string | null;
   status: VaultStatus;
-  createdAt: number;
-  expiresAt: number;
+  createdAt: number | null;
+  expiresAt: number | null;
   activeAt: number | null;
-  claim: { recipient: string; txHash: string; at: number } | null;
-  revoke: { zecTxId: string; receiver: ZecReceiver; at: number } | null;
-  sweep: { recipient: string; txHash: string; at: number } | null;
+  claim: { recipient: string; txHash: string | null; at: number } | null;
+  revoke: { zecTxId: string | null; receiver: ZecReceiver; at: number } | null;
+  sweep: { recipient: string; txHash: string | null; at: number } | null;
 };
 
 export type ClaimPayload = {

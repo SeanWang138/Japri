@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ClaimFailure, JapriGateway, Pocket } from "@/application/japri-gateway";
+import { explain, type ClaimFailure, type JapriGateway, type Pocket } from "@/application/japri-gateway";
 import { decodePayload, isAddress, type ClaimPayload, type Vault } from "@/domain/vault";
 
 export type ClaimView =
@@ -129,15 +129,10 @@ export const createClaimStore = (gateway: JapriGateway) =>
           view: "ready",
           error: { field: "answer", message: "That answer is not right. Try again." },
         });
-      } catch {
+      } catch (problem) {
         if (get().payload !== payload) return;
-        set({
-          view: "ready",
-          error: {
-            field: "form",
-            message: "We could not confirm the claim. Check your connection and try again.",
-          },
-        });
+        const fallback = "We could not confirm the claim. Check your connection and try again.";
+        set({ view: "ready", error: { field: "form", message: explain(problem, fallback) } });
       }
     },
   }));

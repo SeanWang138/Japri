@@ -1,10 +1,11 @@
 import { create } from "zustand";
-import type {
-  FundingStage,
-  JapriGateway,
-  PreparedVault,
-  Quote,
-  ZecWallet,
+import {
+  explain,
+  type FundingStage,
+  type JapriGateway,
+  type PreparedVault,
+  type Quote,
+  type ZecWallet,
 } from "@/application/japri-gateway";
 import { reviewDraft, type Draft } from "@/domain/handoff";
 import type { Vault } from "@/domain/vault";
@@ -83,8 +84,9 @@ export const createCreateStore = (gateway: JapriGateway) =>
             gateway.quote(review.request.netCents),
           ]);
           set({ step: "backup", prepared, quote, backedUp: false });
-        } catch {
-          set({ error: gatewayError("That did not go through. Nothing was paid. Try again.") });
+        } catch (problem) {
+          const fallback = "That did not go through. Nothing was paid. Try again.";
+          set({ error: gatewayError(explain(problem, fallback)) });
         } finally {
           set({ busy: null });
         }
@@ -120,11 +122,9 @@ export const createCreateStore = (gateway: JapriGateway) =>
           );
           set({ step: "ready" });
           void get().loadLinks();
-        } catch {
-          set({
-            step: "backup",
-            error: gatewayError("The payment did not go through. Your backup still works. Try again."),
-          });
+        } catch (problem) {
+          const fallback = "The payment did not go through. Your backup still works. Try again.";
+          set({ step: "backup", error: gatewayError(explain(problem, fallback)) });
         }
       },
 
@@ -143,7 +143,7 @@ export const createCreateStore = (gateway: JapriGateway) =>
         try {
           const vaults = await gateway.scanVaults();
           if (load !== latestLoad) return;
-          set({ links: [...vaults].sort((a, b) => b.createdAt - a.createdAt) });
+          set({ links: [...vaults].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)) });
         } catch {
           if (load === latestLoad) set({ linksFailed: true });
         }

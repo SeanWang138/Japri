@@ -1,13 +1,18 @@
 import type { HandoffRequest } from "@/domain/handoff";
 import type { ClaimPayload, RecoveryFile, Vault } from "@/domain/vault";
 
+export class GatewayError extends Error {}
+
+export const explain = (problem: unknown, fallback: string): string =>
+  problem instanceof GatewayError ? problem.message : fallback;
+
 export type ZecWallet = {
   address: string;
 };
 
 export type Quote = {
   fundCents: number;
-  zecAmount: string;
+  zecAmount: string | null;
   revokeCostCents: number;
   expiresAt: number;
 };
@@ -53,7 +58,7 @@ export type JapriGateway = {
   ) => Promise<ClaimOutcome>;
   scanVaults: () => Promise<Vault[]>;
   importRecovery: (file: RecoveryFile) => Promise<Vault>;
-  loadSamples: () => Promise<Vault[]>;
+  loadSamples?: () => Promise<Vault[]>;
   revoke: (address: string) => Promise<Vault>;
   shield: (address: string) => Promise<Vault>;
   sweep: (address: string, recipient: string) => Promise<Vault>;

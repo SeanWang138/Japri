@@ -1,4 +1,4 @@
-import type { JapriGateway } from "@/application/japri-gateway";
+import { GatewayError, type JapriGateway } from "@/application/japri-gateway";
 import { fundingCents } from "@/domain/handoff";
 import {
   DEFAULT_EXPIRY_HOURS,
@@ -121,7 +121,11 @@ export const createMockJapriGateway = ({ claimPath, storageKey }: MockOptions): 
     prepareVault: async ({ netCents, challenge }) => {
       await wait(700);
       const secret = randomHex(16);
-      const vault = saveVault(newVault({ netCents, question: challenge?.question ?? null }));
+      const createdAt = Date.now();
+      const expiresAt = createdAt + DEFAULT_EXPIRY_HOURS * HOUR;
+      const vault = saveVault(
+        newVault({ netCents, question: challenge?.question ?? null, createdAt, expiresAt }),
+      );
       const payload: ClaimPayload = {
         v: 1,
         cs: vault.cancelSigner,
@@ -129,7 +133,7 @@ export const createMockJapriGateway = ({ claimPath, storageKey }: MockOptions): 
         lock: challenge ? 1 : 0,
         ...(challenge ? { q: challenge.question } : {}),
         min: netCents,
-        exp: vault.expiresAt,
+        exp: expiresAt,
         dsig: await sign(secret, challenge?.answer ?? ""),
       };
       return {
@@ -143,8 +147,8 @@ export const createMockJapriGateway = ({ claimPath, storageKey }: MockOptions): 
           cancelSigner: vault.cancelSigner,
           cancelKey: `mock-${randomHex(32)}`,
           netCents,
-          createdAt: vault.createdAt,
-          expiresAt: vault.expiresAt,
+          createdAt,
+          expiresAt,
         },
       };
     },
@@ -166,6 +170,7 @@ export const createMockJapriGateway = ({ claimPath, storageKey }: MockOptions): 
 
     openLink: async (payload) => {
       await wait(600);
+      if (payload.s.startsWith("0x")) throw new GatewayError("This is a testnet link.");
       return vaultForPayload(payload);
     },
 

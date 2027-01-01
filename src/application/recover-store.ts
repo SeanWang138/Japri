@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { JapriGateway, ZecWallet } from "@/application/japri-gateway";
+import { explain, type JapriGateway, type ZecWallet } from "@/application/japri-gateway";
 import { formatUsd } from "@/domain/handoff";
 import { isAddress, parseRecoveryFile, type Vault } from "@/domain/vault";
 
@@ -8,6 +8,7 @@ export type VaultAction = "revoke" | "shield" | "sweep";
 export type VaultJob = {
   action: VaultAction;
   phase: "running" | "failed";
+  message?: string;
 };
 
 type Lookup = "connecting" | "scanning" | "samples";
@@ -50,7 +51,7 @@ const initialState: RecoverState = {
 const upsert = (vaults: Vault[], incoming: Vault[]): Vault[] =>
   [
     ...new Map([...vaults, ...incoming].map((vault) => [vault.address, vault])).values(),
-  ].sort((a, b) => b.createdAt - a.createdAt);
+  ].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 
 export const createRecoverStore = (gateway: JapriGateway) =>
   create<RecoverState & RecoverActions>()((set, get) => {
@@ -81,11 +82,15 @@ export const createRecoverStore = (gateway: JapriGateway) =>
         const vault = await run();
         set(({ vaults }) => ({ vaults: upsert(vaults, [vault]) }));
         setJob(address);
-      } catch {
+      } catch (problem) {
         await refresh(async () =>
           (await gateway.scanVaults()).filter((vault) => vault.address === address),
         ).catch(() => undefined);
-        setJob(address, { action, phase: "failed" });
+        setJob(address, {
+          action,
+          phase: "failed",
+          message: explain(problem, "That did not go through. Try again."),
+        });
       }
     };
 
@@ -101,17 +106,21 @@ export const createRecoverStore = (gateway: JapriGateway) =>
           set({ lookup: "scanning" });
           await refresh(gateway.scanVaults);
           set({ lookup: null, wallet });
-        } catch {
-          set({ lookup: null, lookupError: "The scan did not finish. Try again." });
+        } catch (problem) {
+          set({
+            lookup: null,
+            lookupError: explain(problem, "The scan did not finish. Try again."),
+          });
         }
       },
 
       loadSamples: async () => {
-        if (get().lookup) return;
+        const { loadSamples } = gateway;
+        if (get().lookup || !loadSamples) return;
 
         set({ lookup: "samples", lookupError: null });
         try {
-          await refresh(gateway.loadSamples);
+          await refresh(loadSamples);
           set({ lookup: null });
         } catch {
           set({ lookup: null, lookupError: "The sample links did not load. Try again." });
@@ -149,11 +158,9 @@ export const createRecoverStore = (gateway: JapriGateway) =>
                 : `The ${amount} link was already listed. Its status is up to date.`,
           }));
           return true;
-        } catch {
-          set({
-            importing: false,
-            importError: "The backup could not be restored. Add it again to retry.",
-          });
+        } catch (problem) {
+          const fallback = "The backup could not be restored. Add it again to retry.";
+          set({ importing: false, importError: explain(problem, fallback) });
           return false;
         }
       },
