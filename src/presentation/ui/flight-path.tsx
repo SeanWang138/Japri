@@ -1,9 +1,21 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { flutter, gsap, MOTION_OK, useGSAP } from "@/presentation/motion/gsap";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ButterflyGlyph } from "@/presentation/ui/brand";
 import { Coin } from "@/presentation/ui/coin";
+
+const flap = (bird: HTMLElement) => {
+  bird.animate(
+    { translate: ["0 0", "0 -14px"] },
+    { duration: 650, iterations: 2, direction: "alternate", easing: "cubic-bezier(0.61, 1, 0.88, 1)" },
+  );
+  bird.querySelectorAll("[data-half]").forEach((wing) =>
+    wing.animate(
+      { transform: ["scaleX(1)", "scaleX(0.25)"] },
+      { duration: 150, iterations: 8, direction: "alternate", easing: "cubic-bezier(0.37, 0, 0.63, 1)" },
+    ),
+  );
+};
 
 type FlightPathProps = {
   progress: number;
@@ -27,37 +39,32 @@ export const FlightPath = ({
   const track = useRef<HTMLDivElement>(null);
   const flyer = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
-      const animate = window.matchMedia(MOTION_OK).matches;
-      const moved = gsap.getProperty(track.current, "xPercent") !== progress;
+  useLayoutEffect(() => {
+    const path = track.current;
+    const target = `${progress}%`;
+    if (!path || !flyer.current || path.style.translate === target) return;
 
-      gsap.set(flyer.current, { scaleX: homebound ? -1 : 1 });
-      if (!animate || !moved) return void gsap.set(track.current, { xPercent: progress });
+    path.getBoundingClientRect();
+    path.style.translate = target;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) flap(flyer.current);
+  }, [progress]);
 
-      gsap.to(track.current, {
-        xPercent: progress,
-        duration: 1.3,
-        ease: "power2.inOut",
-        overwrite: true,
-      });
-      gsap.fromTo(
-        flyer.current,
-        { y: 0 },
-        { y: -14, duration: 0.65, ease: "sine.out", repeat: 1, yoyo: true, overwrite: "auto" },
-      );
-      if (flyer.current) flutter(flyer.current, 4);
-    },
-    { dependencies: [progress, homebound] },
-  );
+  useLayoutEffect(() => {
+    const path = track.current;
+    return () => path?.style.setProperty("translate", "0%");
+  }, []);
 
   return (
     <div>
       <div aria-hidden className="relative -mt-4 h-16 overflow-x-clip pt-4 [overflow-clip-margin:12px]">
         <div className="absolute inset-x-0 bottom-0 border-b border-dashed border-mist/50" />
         <div className="absolute top-4 right-11 bottom-0 left-0">
-          <div ref={track} className="h-full">
-            <div ref={flyer} className="w-11 text-beam">
+          <div
+            ref={track}
+            style={{ translate: "0%" }}
+            className="h-full transition-[translate] duration-[1300ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
+          >
+            <div ref={flyer} className={`w-11 text-beam ${homebound ? "-scale-x-100" : ""}`}>
               <ButterflyGlyph className="w-11 rotate-60" />
             </div>
           </div>
