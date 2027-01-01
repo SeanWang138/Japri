@@ -1,4 +1,5 @@
 import { Garden } from "@/presentation/garden/garden";
+import { Hologram } from "@/presentation/landing/hologram";
 import { navigation } from "@/presentation/landing/navigation";
 import { lightButton } from "@/presentation/ui/button";
 
@@ -6,9 +7,11 @@ export const Closing = () => (
   <footer className="relative z-10 bg-paper">
     <div
       data-motion="closing"
-      className="inset-card flex min-h-[720px] flex-col items-center px-6 pt-24 text-center"
+      className="inset-card flex min-h-[max(760px,calc(100svh-120px))] flex-col items-center px-6 pt-24 text-center"
     >
-      <Garden />
+      <Garden>
+        <Hologram />
+      </Garden>
       <h2 data-motion="words" className="display">
         Skip asking for their address.
       </h2>
