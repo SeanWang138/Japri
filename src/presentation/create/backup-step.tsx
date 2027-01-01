@@ -1,4 +1,3 @@
-import { ArrowLeftIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useCallback, useSyncExternalStore } from "react";
 import type { PreparedVault, Quote } from "@/application/japri-gateway";
 import { formatUsd } from "@/domain/handoff";
@@ -16,6 +15,7 @@ import {
 import { FactRow } from "@/presentation/create/fact-row";
 import { useCreate } from "@/presentation/create/use-create";
 import { Coin } from "@/presentation/ui/coin";
+import { ArrowLeftIcon, DownloadSimpleIcon } from "@/presentation/ui/icons";
 
 const subscribeToClock = (tick: () => void) => {
   const timer = setInterval(tick, 250);

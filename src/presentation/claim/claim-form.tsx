@@ -1,6 +1,5 @@
 "use client";
 
-import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatUsd } from "@/domain/handoff";
 import { isAddress, shorten } from "@/domain/vault";
@@ -17,6 +16,7 @@ import {
 import { ClaimAmount } from "@/presentation/claim/claim-amount";
 import { PocketBackup } from "@/presentation/claim/pocket-backup";
 import { useClaim } from "@/presentation/claim/use-claim";
+import { ClipboardTextIcon } from "@/presentation/ui/icons";
 
 const errorText = "mt-2 text-sm text-signal-text";
 const hintText = "mt-2 text-sm text-mist";

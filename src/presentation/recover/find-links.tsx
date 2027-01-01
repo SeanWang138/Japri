@@ -1,6 +1,5 @@
 "use client";
 
-import { FileArrowUpIcon, WalletIcon } from "@phosphor-icons/react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { shorten } from "@/domain/vault";
 import { Disclosure } from "@/presentation/app-shell/disclosure";
@@ -12,6 +11,7 @@ import {
   quietAction,
   title,
 } from "@/presentation/app-shell/styles";
+import { FileArrowUpIcon, WalletIcon } from "@/presentation/ui/icons";
 import { useRecover } from "./use-recover";
 
 export const WalletScan = () => {

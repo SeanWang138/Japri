@@ -1,8 +1,3 @@
-import {
-  ArrowSquareOutIcon,
-  TelegramLogoIcon,
-  WhatsappLogoIcon,
-} from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
 import type { PreparedVault } from "@/application/japri-gateway";
@@ -12,6 +7,11 @@ import { CopyAction } from "@/presentation/app-shell/copy-action";
 import { label, quietAction, textAction, title } from "@/presentation/app-shell/styles";
 import { usePaths } from "@/presentation/app-shell/workspace";
 import { useCreate, useSentLink } from "@/presentation/create/use-create";
+import {
+  ArrowSquareOutIcon,
+  TelegramLogoIcon,
+  WhatsappLogoIcon,
+} from "@/presentation/ui/icons";
 import { LinkMessage } from "@/presentation/ui/link-message";
 import { Segmented } from "@/presentation/ui/segmented";
 

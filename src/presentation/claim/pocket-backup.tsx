@@ -1,12 +1,12 @@
 "use client";
 
-import { CheckCircleIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useSyncExternalStore } from "react";
 import type { Pocket } from "@/application/japri-gateway";
 import { CopyAction } from "@/presentation/app-shell/copy-action";
 import { downloadJson } from "@/presentation/app-shell/download-json";
 import { code, note, quietAction, textAction } from "@/presentation/app-shell/styles";
 import { useClaim } from "@/presentation/claim/use-claim";
+import { CheckCircleIcon, DownloadSimpleIcon } from "@/presentation/ui/icons";
 
 const IN_APP_BROWSER = /WhatsApp|Telegram|Instagram|FBAN|FBAV/i;
 
@@ -86,7 +86,7 @@ export const PocketBackup = () => {
       <p role="status" className="text-sm font-medium text-verified-text">
         {backedUp && (
           <span className="flex items-center gap-2">
-            <CheckCircleIcon size={20} weight="fill" aria-hidden />
+            <CheckCircleIcon size={20} aria-hidden />
             Keep that key safe. You can claim now.
           </span>
         )}

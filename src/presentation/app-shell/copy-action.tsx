@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon, CopyIcon } from "@/presentation/ui/icons";
 
 type CopyActionProps = {
   text: string;
@@ -31,7 +31,7 @@ export const CopyAction = ({ text, label, className, onCopied }: CopyActionProps
   return (
     <button type="button" onClick={copy} className={className}>
       {status === "copied" ? (
-        <CheckIcon size={20} weight="bold" aria-hidden className="text-verified" />
+        <CheckIcon size={20} aria-hidden className="text-verified" />
       ) : (
         <CopyIcon size={20} aria-hidden />
       )}

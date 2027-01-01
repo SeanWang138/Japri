@@ -1,5 +1,5 @@
-import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
+import { CaretDownIcon } from "@/presentation/ui/icons";
 
 export const Disclosure = ({ summary, children }: { summary: string; children: ReactNode }) => (
   <details className="group border-t border-line">
