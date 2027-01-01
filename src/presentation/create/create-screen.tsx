@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Panel } from "@/presentation/app-shell/boxes";
 import { title } from "@/presentation/app-shell/styles";
+import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { AmountStep } from "@/presentation/create/amount-step";
 import { BackupStep } from "@/presentation/create/backup-step";
 import { ClaimSide } from "@/presentation/create/claim-side";
@@ -52,7 +53,7 @@ const Flight = () => {
 
 export const CreateScreen = () => {
   const step = useCreate((state) => state.step);
-  const connected = useCreate((state) => state.wallet !== null);
+  const connected = useWallet((state) => state.wallet !== null);
   const Content = steps[step];
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef(step);

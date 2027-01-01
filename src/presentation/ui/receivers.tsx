@@ -1,10 +1,5 @@
 import type { Receiver } from "@/domain/handoff";
-
-const PixelGlyph = ({ d }: { d: string }) => (
-  <svg aria-hidden width={18} height={18} viewBox="0 0 9 9" fill="currentColor" shapeRendering="crispEdges">
-    <path d={d} />
-  </svg>
-);
+import { PixelGlyph } from "@/presentation/ui/pixel-glyph";
 
 const person = "M3 0h3v1h-3zM2 1h5v1h-5zM2 2h5v1h-5zM3 3h3v1h-3zM2 5h5v1h-5zM1 6h7v1h-7zM0 7h9v1h-9zM0 8h9v1h-9z";
 

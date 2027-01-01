@@ -2,6 +2,7 @@
 
 import { Panel } from "@/presentation/app-shell/boxes";
 import { headline, label, quietAction, title } from "@/presentation/app-shell/styles";
+import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FlightPath } from "@/presentation/ui/flight-path";
 import { BackupImport, WalletScan } from "./find-links";
@@ -59,7 +60,7 @@ const EmptyList = () => {
 
 export const RecoverScreen = () => {
   const vaults = useRecover((state) => state.vaults);
-  const wallet = useRecover((state) => state.wallet);
+  const wallet = useWallet((state) => state.wallet);
 
   return (
     <div className="mx-auto grid w-full max-w-[1000px] gap-4">

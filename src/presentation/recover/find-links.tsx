@@ -11,6 +11,7 @@ import {
   quietAction,
   title,
 } from "@/presentation/app-shell/styles";
+import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FileArrowUpIcon, WalletIcon } from "@/presentation/ui/icons";
 import { useRecover } from "./use-recover";
@@ -18,7 +19,7 @@ import { useRecover } from "./use-recover";
 export const WalletScan = () => {
   const lookup = useRecover((state) => state.lookup);
   const error = useRecover((state) => state.lookupError);
-  const wallet = useRecover((state) => state.wallet);
+  const wallet = useWallet((state) => state.wallet);
   const count = useRecover((state) => state.vaults.length);
   const scan = useRecover((state) => state.scan);
   const simulated = useNetwork() === "simulation";

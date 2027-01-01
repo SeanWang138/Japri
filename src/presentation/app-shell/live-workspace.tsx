@@ -17,6 +17,7 @@ const load = () =>
 
 const gateway: JapriGateway = {
   connectWallet: async () => (await load()).connectWallet(),
+  disconnectWallet: async () => (await load()).disconnectWallet(),
   quote: async (netCents) => (await load()).quote(netCents),
   prepareVault: async (request) => (await load()).prepareVault(request),
   fundVault: async (address, onStage) => (await load()).fundVault(address, onStage),
@@ -33,7 +34,7 @@ const gateway: JapriGateway = {
 const live: Workspace = {
   gateway,
   network: "testnet",
-  paths: { send: "/app", recover: "/recover", connect: "/mcp" },
+  paths: { send: "/app", recover: "/recover", connect: "/mcp", faucet: "/faucet" },
 };
 
 export const LiveWorkspace = ({ children }: { children: ReactNode }) => {

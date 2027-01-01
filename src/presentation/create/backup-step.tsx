@@ -12,6 +12,7 @@ import {
   quietAction,
   textAction,
 } from "@/presentation/app-shell/styles";
+import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FactRow } from "@/presentation/create/fact-row";
 import { useCreate } from "@/presentation/create/use-create";
@@ -61,7 +62,8 @@ const RecoveryBackup = ({ recovery }: { recovery: RecoveryFile }) => {
 };
 
 const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
-  const { wallet, busy, backedUp, error, refreshQuote, pay } = useCreate();
+  const wallet = useWallet((state) => state.wallet);
+  const { busy, backedUp, error, refreshQuote, pay } = useCreate();
   const testnet = useNetwork() === "testnet";
   const secondsLeft = useSecondsUntil(quote.expiresAt);
   const expired = secondsLeft === 0;

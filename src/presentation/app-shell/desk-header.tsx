@@ -3,21 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HomeLink } from "@/presentation/app-shell/home-link";
+import { WalletButton } from "@/presentation/app-shell/wallet-button";
 import { usePaths } from "@/presentation/app-shell/workspace";
 
 export const DeskHeader = () => {
   const pathname = usePathname();
-  const { send, recover, connect } = usePaths();
+  const { send, recover, connect, faucet } = usePaths();
   const destinations = [
     { href: send, label: "Send" },
     { href: recover, label: "Recover" },
     { href: connect, label: "Connect AI" },
+    ...(faucet ? [{ href: faucet, label: "Faucet" }] : []),
   ];
 
   return (
-    <header className="flex flex-wrap items-center gap-x-12 px-4 pt-3 md:px-6">
+    <header className="relative z-10 flex flex-wrap items-center gap-x-12 px-4 pt-3 md:px-6">
       <HomeLink className="min-h-12" />
-      <nav aria-label="App" className="-mx-3 flex max-sm:w-[calc(100%+24px)]">
+      <nav aria-label="App" className="-mx-3 flex max-md:order-last max-md:w-[calc(100%+24px)]">
         {destinations.map(({ href, label }) => (
           <Link
             key={href}
@@ -29,6 +31,9 @@ export const DeskHeader = () => {
           </Link>
         ))}
       </nav>
+      <div className="ml-auto">
+        <WalletButton />
+      </div>
     </header>
   );
 };

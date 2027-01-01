@@ -17,6 +17,7 @@ import {
   numeric,
   primaryAction,
 } from "@/presentation/app-shell/styles";
+import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { FactRow } from "@/presentation/create/fact-row";
 import { LockFields } from "@/presentation/create/lock-fields";
 import { useCreate } from "@/presentation/create/use-create";
@@ -100,7 +101,7 @@ const Costs = () => {
 
 export const AmountStep = () => {
   const busy = useCreate((state) => state.busy);
-  const wallet = useCreate((state) => state.wallet);
+  const wallet = useWallet((state) => state.wallet);
   const error = useCreate((state) => state.error);
   const prepare = useCreate((state) => state.prepare);
   const form = useRef<HTMLFormElement>(null);
