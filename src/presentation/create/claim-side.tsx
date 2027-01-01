@@ -12,6 +12,7 @@ import {
   TelegramLogoIcon,
   WhatsappLogoIcon,
 } from "@/presentation/ui/icons";
+import { ClaimPreview } from "@/presentation/ui/claim-preview";
 import { LinkMessage } from "@/presentation/ui/link-message";
 import { receivers } from "@/presentation/ui/receivers";
 import { Segmented } from "@/presentation/ui/segmented";
@@ -98,6 +99,8 @@ const LinkHandoff = ({ prepared, receiver }: { prepared: PreparedVault; receiver
 
 export const ClaimSide = () => {
   const prepared = useCreate((state) => (state.step === "ready" ? state.prepared : null));
+  const draft = useCreate((state) => state.draft);
+  const arriving = useCreate((state) => state.step === "funding");
   const sent = useSentLink();
   const [receiver, setReceiver] = useState<Receiver>("person");
 
@@ -113,12 +116,12 @@ export const ClaimSide = () => {
           onChange={setReceiver}
         />
       </div>
-      {prepared && sent === "open" ? (
+      {!prepared && <ClaimPreview receiver={receiver} draft={draft} arriving={arriving} />}
+      {prepared && sent === "open" && (
         <LinkHandoff key={receiver} prepared={prepared} receiver={receiver} />
-      ) : (
-        <p className="leading-relaxed text-mist">
-          {prepared ? "This link is empty now." : "Your link lands here."}
-        </p>
+      )}
+      {prepared && sent !== "open" && (
+        <p className="leading-relaxed text-mist">This link is empty now.</p>
       )}
     </div>
   );

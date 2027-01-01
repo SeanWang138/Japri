@@ -4,6 +4,7 @@ import { Appear } from "@/presentation/motion/appear";
 import { textField } from "@/presentation/simulator/fields";
 import { useHandoff } from "@/presentation/simulator/use-handoff";
 import { primaryButton } from "@/presentation/ui/button";
+import { ClaimPreview } from "@/presentation/ui/claim-preview";
 import { LinkMessage } from "@/presentation/ui/link-message";
 import { receivers } from "@/presentation/ui/receivers";
 import { Segmented } from "@/presentation/ui/segmented";
@@ -77,7 +78,7 @@ const Receipt = ({ handoff, wallet }: { handoff: Handoff; wallet: string }) => (
 );
 
 export const ReceiverPanel = () => {
-  const { stage, receiver, handoff, wallet } = useHandoff();
+  const { stage, draft, receiver, handoff, wallet } = useHandoff();
 
   return (
     <div className="p-6 md:p-10">
@@ -86,9 +87,7 @@ export const ReceiverPanel = () => {
         <ReceiverSwitch />
       </div>
       {!handoff && (
-        <p className="leading-relaxed text-mist">
-          Your link lands here.
-        </p>
+        <ClaimPreview receiver={receiver} draft={draft} arriving={stage === "funding"} />
       )}
       {handoff && stage === "revoked" && (
         <p className="leading-relaxed text-mist">
