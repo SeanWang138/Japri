@@ -150,7 +150,7 @@ export const safety: Section = {
           ["Vaults, claims, take-backs, relayer", "Real transactions on BNB testnet"],
           ["Recovery from a wallet or a file", "Works on BNB testnet"],
           ["ZEC and USDT", "Test tokens without value"],
-          ["NoirWallet", "Connected by hand with the real extension. Automated tests use a stand-in"],
+          ["NoirWallet", "Connect, pay, scan and take back were done by hand with the real extension. Automated tests use a stand-in"],
           ["Real ZEC", "Not built"],
           ["MCP server for agents", "Simulated, not published"],
           ["Audit", "None"],

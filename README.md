@@ -161,7 +161,7 @@ What this does not hide:
 | Vaults, claims, take-backs and the relayer | Real transactions on BNB testnet |
 | Recovery from a wallet signature or a backup file | Works on BNB testnet |
 | ZEC and USDT in the app | Valueless test tokens, at a fixed rate of 1 ZEC = 1,000 USDT |
-| NoirWallet | Connecting and creating a link were done by hand with the real extension. Automated tests use a stand-in |
+| NoirWallet | Connect, pay, scan and take back were done by hand with the real extension. Automated tests use a stand-in |
 | Real ZEC through NEAR Intents | Not built. It works on mainnet only, and only quotes were checked |
 | MCP server for agents | Simulated in the app. Not published |
 | Audit | None |
