@@ -12,7 +12,7 @@ const linkStyle = "text-sm text-[#a2a9bf] transition-colors hover:text-white";
 
 export const DocsHeader = () => (
   <header className="sticky top-0 z-30 h-16 border-b border-white/8 bg-[#05070f]/85 backdrop-blur-md">
-    <div className="mx-auto flex h-full max-w-[1184px] items-center px-4">
+    <div className="mx-auto flex h-full max-w-[1760px] items-center px-4 lg:px-6">
       <Link href="/" className="flex items-center gap-2.5 text-white">
         <BrandTile size={26} />
         <Wordmark className="h-6 w-auto translate-y-[2px]" />

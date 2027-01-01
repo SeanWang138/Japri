@@ -22,7 +22,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       className={`docs ${geist.variable} ${geistMono.variable} min-h-svh bg-[#05070f] font-(family-name:--font-geist) font-normal text-[#f4f6ff]`}
     >
       <DocsHeader />
-      <div className="lg:grid lg:grid-cols-[268px_minmax(0,1fr)]">
+      <div className="mx-auto max-w-[1760px] lg:grid lg:grid-cols-[268px_minmax(0,1fr)]">
         <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] flex-col border-r border-white/8 lg:flex">
           <div className="px-3.5 pt-7 pb-4">
             <Search />

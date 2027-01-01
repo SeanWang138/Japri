@@ -35,6 +35,16 @@ const bloomPath = ({ x, height, phase }: Stem): string => {
 const stems = left.map(stemPath).join("");
 const blooms = left.filter(({ bloom }) => bloom).map(bloomPath).join("");
 
+const single = BLOOM.flatMap((line, row) =>
+  Array.from(line, (cell, column) => (cell === "#" ? square(column, row) : "")),
+).join("");
+
+export const PixelBloom = () => (
+  <svg aria-hidden viewBox="0 0 9 5" shapeRendering="crispEdges" className="h-[25px] w-[45px]">
+    <path d={single} fill="#5b82f0" />
+  </svg>
+);
+
 export const PixelMeadow = ({ mirrored = false }: { mirrored?: boolean }) => (
   <svg
     aria-hidden

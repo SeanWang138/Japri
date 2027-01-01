@@ -15,7 +15,7 @@ const Figure = ({ block, first }: { block: Extract<Block, { kind: "figure" }>; f
         alt={block.caption}
         unoptimized={animated}
         loading={first ? "eager" : "lazy"}
-        sizes="(min-width: 860px) 792px, 100vw"
+        sizes="(min-width: 880px) 816px, 100vw"
         className="block h-auto w-full"
       />
       <figcaption className="border-t border-white/8 px-4 py-3 text-[13px] leading-5 text-[#8a91a8]">
