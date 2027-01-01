@@ -7,17 +7,31 @@ import { anchorOf, type Block } from "@/presentation/docs/model";
 const Figure = ({ block, first }: { block: Extract<Block, { kind: "figure" }>; first: boolean }) => {
   const image = media[block.media];
   const animated = image.src.endsWith(".gif");
+  const picture = (
+    <Image
+      src={image}
+      alt={block.caption}
+      unoptimized={animated}
+      loading={first ? "eager" : "lazy"}
+      sizes="(min-width: 880px) 816px, 100vw"
+      className="block h-auto w-full"
+    />
+  );
 
   return (
     <figure className="my-6 overflow-hidden rounded-xl border border-white/10 bg-[#0b0f1c]">
-      <Image
-        src={image}
-        alt={block.caption}
-        unoptimized={animated}
-        loading={first ? "eager" : "lazy"}
-        sizes="(min-width: 880px) 816px, 100vw"
-        className="block h-auto w-full"
-      />
+      {block.href ? (
+        <a
+          href={block.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block transition-opacity hover:opacity-90"
+        >
+          {picture}
+        </a>
+      ) : (
+        picture
+      )}
       <figcaption className="border-t border-white/8 px-4 py-3 text-[13px] leading-5 text-[#8a91a8]">
         {block.caption}
       </figcaption>

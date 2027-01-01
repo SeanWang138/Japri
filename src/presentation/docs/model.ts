@@ -7,7 +7,7 @@ export type Block =
   | { kind: "note"; text: string }
   | { kind: "code"; text: string }
   | { kind: "table"; head: string[]; rows: string[][] }
-  | { kind: "figure"; media: MediaName; caption: string };
+  | { kind: "figure"; media: MediaName; caption: string; href?: string };
 
 export type Page = {
   slug: string;
@@ -28,7 +28,7 @@ export const ol = (...items: string[]): Block => ({ kind: "ol", items });
 export const note = (text: string): Block => ({ kind: "note", text });
 export const code = (text: string): Block => ({ kind: "code", text });
 export const table = (head: string[], ...rows: string[][]): Block => ({ kind: "table", head, rows });
-export const figure = (media: MediaName, caption: string): Block => ({ kind: "figure", media, caption });
+export const figure = (media: MediaName, caption: string, href?: string): Block => ({ kind: "figure", media, caption, href });
 
 export const anchorOf = (heading: string): string =>
   heading
@@ -61,7 +61,7 @@ const blockToMarkdown = (block: Block): string => {
     case "table":
       return [row(block.head), row(block.head.map(() => "---")), ...block.rows.map(row)].join("\n");
     case "figure":
-      return `*Image: ${block.caption}*`;
+      return block.href ? `[${block.caption}](${block.href})` : `*Image: ${block.caption}*`;
   }
 };
 

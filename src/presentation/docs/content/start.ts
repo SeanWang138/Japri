@@ -11,6 +11,9 @@ export const start: Section = {
         p("Paying someone in crypto usually starts with a question: what is your address? Japri removes it. You put money behind a link, send the link in any chat, and the receiver picks a wallet when they claim. If nobody claims it, you can [take it back](/docs/recover-with-your-wallet)."),
         figure("cover", "Japri turns a payment into a link that fits in a chat"),
         note("Japri runs on **BNB testnet**. Test ZEC and test USDT have no value, and the contracts are not audited. Never send real funds."),
+        h2("Watch it"),
+        figure("videoDemo", "Demo, 1:59. Pay, claim and take back on BNB testnet, signed in the real NoirWallet", "https://youtu.be/D7JZNv_cMs4"),
+        figure("videoPitch", "Pitch, 1:53. The problem, the idea, and why ZEC belongs on BNB Chain", "https://youtu.be/YDwS--btBVI"),
         h2("What you can do with Japri"),
         ul(
           "**Send without an address.** One link works for a friend or an AI agent.",
@@ -67,6 +70,7 @@ export const start: Section = {
       lead: "The demo is the whole product without a wallet. Everything in it is simulated in your browser.",
       blocks: [
         p("Open [the demo](/demo). You can create links, claim them, take them back, and watch an agent claim one. Nothing reaches a blockchain."),
+        p("Short on time? [Watch the demo video](https://youtu.be/D7JZNv_cMs4). It shows the real app in two minutes."),
         h2("Demo or app?"),
         table(
           ["", "Demo", "App"],
