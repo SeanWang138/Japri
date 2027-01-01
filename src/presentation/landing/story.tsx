@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import chatAgent from "@/presentation/channels/chat-agent.svg";
 import { channels, origin } from "@/presentation/channels/channels";
 import { Garden } from "@/presentation/garden/garden";
@@ -62,12 +63,12 @@ export const Story = () => (
             data-motion="hero-item"
             className="mt-10 flex flex-wrap justify-center gap-3"
           >
-            <a href="#simulate" className={lightButton}>
+            <Link href="/app" className={lightButton}>
               Create a link
-            </a>
-            <a href="#mcp" className={darkButton}>
-              Connect AI
-            </a>
+            </Link>
+            <Link href="/demo" className={darkButton}>
+              Open demo
+            </Link>
           </div>
         </div>
         <div className="chapters">

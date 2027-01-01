@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Garden } from "@/presentation/garden/garden";
 import { Hologram } from "@/presentation/landing/hologram";
 import { navigation } from "@/presentation/landing/navigation";
@@ -15,9 +16,9 @@ export const Closing = () => (
       <h2 data-motion="words" className="display">
         Skip asking for their address.
       </h2>
-      <a href="#simulate" className={`${lightButton} mt-8`}>
+      <Link href="/app" className={`${lightButton} mt-8`}>
         Create a link
-      </a>
+      </Link>
     </div>
     <div className="flex flex-wrap justify-between gap-x-8 gap-y-3 px-(--gutter) py-7 text-sm text-mist">
       <p>Japri, built for the BNB Privacy Hackathon</p>
