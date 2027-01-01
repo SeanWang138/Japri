@@ -6,6 +6,7 @@ export const CLAIM_FEE = toTokenUnits(RELAYER_FEE_CENTS);
 export const CANCEL_FEE = toTokenUnits(REVOKE_FEE_CENTS);
 export const GAS_BNB = BigInt("500000000000000");
 export const MAX_DEADLINE_SECONDS = 300;
+export const FAUCET_LIMIT_CENTS = 10_000;
 
 export type ClaimRequest = {
   kind: "claim";

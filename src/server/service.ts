@@ -37,10 +37,16 @@ export const getRelayer = (): Relayer | null => {
 const perVisitor = createLimiter({ limit: 20, windowMs: MINUTE });
 const overall = createLimiter({ limit: 200, windowMs: MINUTE });
 
-export const withinLimits = (request: Request): boolean => {
-  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-  return perVisitor(visitor) && overall("all");
-};
+const faucetPerVisitor = createLimiter({ limit: 5, windowMs: MINUTE });
+
+const visitorOf = (request: Request): string =>
+  request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
+export const withinLimits = (request: Request): boolean =>
+  perVisitor(visitorOf(request)) && overall("all");
+
+export const withinFaucetLimits = (request: Request): boolean =>
+  faucetPerVisitor(visitorOf(request)) && overall("all");
 
 export const readJson = async (request: Request): Promise<unknown> => {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return null;

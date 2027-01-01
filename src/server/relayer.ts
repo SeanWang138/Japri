@@ -12,13 +12,14 @@ import { factoryAbi, tokenAbi } from "../protocol/abi.ts";
 import {
   CANCEL_FEE,
   CLAIM_FEE,
+  FAUCET_LIMIT_CENTS,
   GAS_BNB,
   MAX_DEADLINE_SECONDS,
   type RelayFailure,
   type RelayRequest,
   type RelayResult,
 } from "../protocol/relay.ts";
-import { toTokenUnits, vaultAddress, type Deployment } from "../protocol/vault.ts";
+import { toCents, toTokenUnits, vaultAddress, type Deployment } from "../protocol/vault.ts";
 import { MAX_NET_CENTS, fundingCents } from "../domain/handoff.ts";
 
 type RelayerOptions = {
@@ -47,6 +48,21 @@ const explain = (problem: unknown): RelayFailure => {
 export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) => {
   const { factory, token } = deployment;
   const pending = new Set<string>();
+
+  const balanceOf = (owner: Hex) =>
+    reader.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [owner] });
+
+  const mint = async (recipient: Hex, cents: number): Promise<Hex> => {
+    const txHash = await wallet.writeContract({
+      address: token,
+      abi: tokenAbi,
+      functionName: "mint",
+      args: [recipient, toTokenUnits(cents)],
+    });
+    const { status } = await reader.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
+    if (status !== "success") throw new Error("Minting failed");
+    return txHash;
+  };
 
   const simulate = (request: RelayRequest) => {
     const shared = {
@@ -99,13 +115,7 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
 
   const send = async (request: RelayRequest, vault: Hex): Promise<RelayResult> => {
     const fee = request.kind === "claim" ? CLAIM_FEE : CANCEL_FEE;
-    const balance = await reader.readContract({
-      address: token,
-      abi: tokenAbi,
-      functionName: "balanceOf",
-      args: [vault],
-    });
-    if (balance <= fee) return { ok: false, reason: "not-funded" };
+    if ((await balanceOf(vault)) <= fee) return { ok: false, reason: "not-funded" };
 
     const { request: transaction } = await simulate(request);
     const txHash = await wallet.writeContract(transaction as Parameters<typeof wallet.writeContract>[0]);
@@ -133,17 +143,15 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
       }
     },
 
-    fundTestVault: async (vault: Hex, netCents: number): Promise<Hex> => {
+    fundTestVault: (vault: Hex, netCents: number): Promise<Hex> => {
       if (netCents > MAX_NET_CENTS) throw new Error("Amount is over the limit");
-      const txHash = await wallet.writeContract({
-        address: token,
-        abi: tokenAbi,
-        functionName: "mint",
-        args: [vault, toTokenUnits(fundingCents(netCents))],
-      });
-      const { status } = await reader.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
-      if (status !== "success") throw new Error("Test funding failed");
-      return txHash;
+      return mint(vault, fundingCents(netCents));
+    },
+
+    mintTest: async (recipient: Hex, cents: number) => {
+      if (cents > FAUCET_LIMIT_CENTS) throw new Error("Amount is over the limit");
+      const txHash = await mint(recipient, cents);
+      return { txHash, balanceCents: toCents(await balanceOf(recipient)) };
     },
   };
 };
