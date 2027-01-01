@@ -201,10 +201,28 @@ describe("testnet in the browser", { concurrency: true }, () => {
     await page.getByText("$25.00").first().waitFor();
     await page.locator("label", { hasText: /^USDT$/ }).click();
     assert.equal(await field.inputValue(), "25");
+    await field.fill("900");
+    await page.getByText("0.9004").waitFor();
+    await page.getByText("The most per link is $50.00.").waitFor();
     await field.fill("12.50");
     await page.getByText("0.0129").first().waitFor();
     await page.locator("label", { hasText: /^ZEC$/ }).click();
     assert.equal(await field.inputValue(), "0.0129");
+    assert.deepEqual(problems, []);
+  });
+
+  test("what is typed before the page finishes loading is what gets sent", async () => {
+    const { page, problems } = await openSite();
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.continue();
+    });
+    await page.goto(`${site}/app`, { waitUntil: "commit" });
+    await page.getByLabel("Amount", { exact: true }).fill("0.0254");
+    await page.getByLabel("Lock with a question").check();
+    await page.getByText("$25.00").first().waitFor();
+    await page.getByLabel("Question", { exact: true }).waitFor();
+    assert.equal(await page.getByLabel("Amount", { exact: true }).inputValue(), "0.0254");
     assert.deepEqual(problems, []);
   });
 

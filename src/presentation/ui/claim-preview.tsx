@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatUsd, GAS_CENTS, reviewDraft, type Draft, type Receiver } from "@/domain/handoff";
+import { formatUsd, GAS_CENTS, quoteDraft, type Draft, type Receiver } from "@/domain/handoff";
 import { DEFAULT_EXPIRY_HOURS } from "@/domain/vault";
 import { Coin } from "@/presentation/ui/coin";
 
@@ -43,11 +43,11 @@ const Message = ({
   );
 
 export const ClaimPreview = ({ receiver, draft, arriving = false }: ClaimPreviewProps) => {
-  const review = reviewDraft({ ...draft, locked: false });
-  const amount = review.ok ? formatUsd(review.request.netCents) : null;
+  const quote = quoteDraft(draft);
+  const amount = quote && formatUsd(quote.getCents);
   const { heading, wallet } = copy[receiver];
   const facts: [string, ReactNode][] = [
-    ["They get", amount ? <>{amount} <Coin symbol="USDT" /></> : "-"],
+    ["They get", <>{amount ?? formatUsd(0)} <Coin symbol="USDT" /></>],
     ["For gas", `${formatUsd(GAS_CENTS)} in BNB`],
     ["Wallet", wallet],
     ...(draft.locked

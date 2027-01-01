@@ -5,9 +5,9 @@ import {
   draftNetCents,
   formatUsd,
   formatZec,
-  fundingCents,
   MAX_NET_CENTS,
   MIN_NET_CENTS,
+  quoteDraft,
   reviewDraft,
   type AmountUnit,
   type Draft,
@@ -33,7 +33,8 @@ export const AmountField = ({ draft, presets, error, onChange }: AmountFieldProp
   const { amount, unit } = draft;
   const typed = draftNetCents(draft);
   const review = reviewDraft({ ...draft, locked: false });
-  const netCents = review.ok ? review.request.netCents : null;
+  const quote = quoteDraft(draft);
+  const problem = error ?? (quote && !review.ok ? review.message : null);
 
   const changeUnit = (next: AmountUnit) =>
     onChange({
@@ -42,7 +43,7 @@ export const AmountField = ({ draft, presets, error, onChange }: AmountFieldProp
     });
 
   return (
-    <div className="@container">
+    <div>
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="amount" className="text-sm text-mist">
           Amount
@@ -58,17 +59,18 @@ export const AmountField = ({ draft, presets, error, onChange }: AmountFieldProp
       <div className="mt-3 flex flex-wrap gap-2">
         <input
           id="amount"
+          name="amount"
           inputMode="decimal"
           autoComplete="off"
           maxLength={10}
           placeholder="0"
           value={amount}
           onChange={(event) => onChange({ amount: event.target.value.replace(",", ".") })}
-          aria-invalid={error !== null}
+          aria-invalid={problem !== null}
           aria-describedby="amount-hint"
-          className="h-14 w-full min-w-0 basis-full rounded-lg border border-[#c5cfe6] bg-paper px-4 text-2xl tabular-nums text-ink placeholder:text-mist aria-invalid:border-signal disabled:bg-soft disabled:text-mist @sm:flex-1"
+          className="h-14 w-0 min-w-0 grow-999 basis-32 rounded-lg border border-[#c5cfe6] bg-paper px-4 text-2xl tabular-nums text-ink placeholder:text-mist aria-invalid:border-signal disabled:bg-soft disabled:text-mist"
         />
-        <div role="group" aria-label="Quick amounts" className="flex grow gap-2 @sm:grow-0">
+        <div role="group" aria-label="Quick amounts" className="flex grow basis-54 gap-2">
           {presets.map((preset) => (
             <button
               key={preset}
@@ -85,22 +87,22 @@ export const AmountField = ({ draft, presets, error, onChange }: AmountFieldProp
       <p
         id="amount-hint"
         role={error ? "alert" : undefined}
-        className={`mt-2 text-sm ${error ? "text-signal-text" : "text-mist"}`}
+        className={`mt-2 text-sm ${problem ? "text-signal-text" : "text-mist"}`}
       >
-        {error ??
+        {problem ??
           `From ${describeLimit(unit, MIN_NET_CENTS)} to ${describeLimit(unit, MAX_NET_CENTS)} per link.`}
       </p>
       <dl className="mt-5 space-y-2 rounded-lg bg-paper p-4">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-mist">You send</dt>
           <dd className="text-lg tabular-nums">
-            {netCents === null ? "-" : formatZec(fundingCents(netCents))} <Coin symbol="ZEC" />
+            {formatZec(quote?.sendCents ?? 0)} <Coin symbol="ZEC" />
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-mist">They get</dt>
           <dd className="text-lg tabular-nums">
-            {netCents === null ? "-" : formatUsd(netCents)} <Coin symbol="USDT" />
+            {formatUsd(quote?.getCents ?? 0)} <Coin symbol="USDT" />
           </dd>
         </div>
       </dl>

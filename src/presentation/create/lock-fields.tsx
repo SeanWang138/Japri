@@ -10,6 +10,7 @@ export const LockFields = () => {
       <label className="flex min-h-11 items-center gap-3">
         <input
           type="checkbox"
+          name="locked"
           checked={draft.locked}
           onChange={(event) => editDraft({ locked: event.target.checked })}
           className="size-5 accent-beam"

@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import {
   formatUsd,
   GAS_CENTS,
@@ -9,6 +9,7 @@ import { Appear } from "@/presentation/motion/appear";
 import { textField } from "@/presentation/simulator/fields";
 import { useHandoff } from "@/presentation/simulator/use-handoff";
 import { AmountField } from "@/presentation/ui/amount-field";
+import { useEarlyInput } from "@/presentation/ui/use-early-input";
 import { primaryButton, quietButton } from "@/presentation/ui/button";
 
 const presets = [500, 1000, 2500];
@@ -17,13 +18,16 @@ const DraftForm = () => {
   const { stage, draft, error, editDraft, fund } = useHandoff();
   const funding = stage === "funding";
 
+  const form = useRef<HTMLFormElement>(null);
+  useEarlyInput(form, draft, editDraft);
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void fund();
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={form} onSubmit={submit} noValidate>
       <fieldset disabled={funding} className="space-y-6">
         <AmountField
           draft={draft}
@@ -36,6 +40,7 @@ const DraftForm = () => {
           <label className="flex min-h-11 items-center gap-3">
             <input
               type="checkbox"
+              name="locked"
               checked={draft.locked}
               onChange={(event) => editDraft({ locked: event.target.checked })}
               className="size-5 accent-beam"

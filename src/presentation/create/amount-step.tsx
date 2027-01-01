@@ -1,5 +1,5 @@
 import { useEffect, useRef, type FormEvent } from "react";
-import { formatUsd, fundingCents, GAS_CENTS, reviewDraft } from "@/domain/handoff";
+import { formatUsd, GAS_CENTS, quoteDraft, reviewDraft } from "@/domain/handoff";
 import { estimateRevokeCostCents } from "@/domain/vault";
 import { divider, primaryAction } from "@/presentation/app-shell/styles";
 import { TestBalance } from "@/presentation/app-shell/test-balance";
@@ -8,6 +8,7 @@ import { FactRow } from "@/presentation/create/fact-row";
 import { LockFields } from "@/presentation/create/lock-fields";
 import { useCreate } from "@/presentation/create/use-create";
 import { AmountField } from "@/presentation/ui/amount-field";
+import { useEarlyInput } from "@/presentation/ui/use-early-input";
 
 const presets = [500, 1000, 2500, 5000];
 
@@ -30,6 +31,7 @@ export const AmountStep = () => {
   const review = reviewDraft({ ...draft, locked: false });
   const netCents = review.ok ? review.request.netCents : null;
   const form = useRef<HTMLFormElement>(null);
+  useEarlyInput(form, draft, editDraft);
 
   useEffect(() => {
     if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -53,7 +55,7 @@ export const AmountStep = () => {
             error={error?.source === "amount" ? error.message : null}
             onChange={editDraft}
           />
-          <TestBalance neededCents={netCents === null ? null : fundingCents(netCents)} />
+          <TestBalance neededCents={quoteDraft(draft)?.sendCents ?? null} />
         </div>
         <LockFields />
         <Costs netCents={netCents} />
