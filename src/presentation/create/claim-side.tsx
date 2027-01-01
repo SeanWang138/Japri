@@ -13,12 +13,8 @@ import {
   WhatsappLogoIcon,
 } from "@/presentation/ui/icons";
 import { LinkMessage } from "@/presentation/ui/link-message";
+import { receivers } from "@/presentation/ui/receivers";
 import { Segmented } from "@/presentation/ui/segmented";
-
-const receivers: { value: Receiver; label: string }[] = [
-  { value: "person", label: "Person" },
-  { value: "agent", label: "AI agent" },
-];
 
 const PersonActions = ({ link, netCents }: { link: string; netCents: number }) => {
   const message = `I sent you ${formatUsd(netCents)} with Japri. Open this link to claim it:`;

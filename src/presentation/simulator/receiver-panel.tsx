@@ -5,12 +5,8 @@ import { textField } from "@/presentation/simulator/fields";
 import { useHandoff } from "@/presentation/simulator/use-handoff";
 import { primaryButton } from "@/presentation/ui/button";
 import { LinkMessage } from "@/presentation/ui/link-message";
+import { receivers } from "@/presentation/ui/receivers";
 import { Segmented } from "@/presentation/ui/segmented";
-
-const receivers: { value: Receiver; label: string }[] = [
-  { value: "person", label: "Person" },
-  { value: "agent", label: "AI agent" },
-];
 
 const shorten = (value: string) => `${value.slice(0, 8)}…${value.slice(-6)}`;
 
