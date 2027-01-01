@@ -33,6 +33,19 @@ contract JapriVaultFactory is EIP712, ReentrancyGuard {
         uint64 deadline;
     }
 
+    enum Outcome {
+        None,
+        Claimed,
+        Cancelled
+    }
+
+    struct Settlement {
+        address recipient;
+        uint64 settledAt;
+        Outcome outcome;
+        uint256 amount;
+    }
+
     bytes32 public constant CLAIM_DELEGATION_TYPEHASH = keccak256(
         "ClaimDelegation(address vault,address claimSigner,uint256 minClaimAmount,uint64 expiresAt)"
     );
@@ -48,6 +61,7 @@ contract JapriVaultFactory is EIP712, ReentrancyGuard {
 
     mapping(address vault => uint256) public nonces;
     mapping(address recipient => uint256) public claimableBnb;
+    mapping(address vault => Settlement) public settlements;
 
     event Claimed(address indexed vault, address indexed recipient, uint256 amount, uint256 fee, uint256 bnb);
     event Cancelled(address indexed vault, address indexed recipient, uint256 amount, uint256 fee);
@@ -108,6 +122,7 @@ contract JapriVaultFactory is EIP712, ReentrancyGuard {
         uint256 swept = _sweep(vault, _salt(claim.cancelSigner, claim.token, false), claim.token);
         if (swept < claim.minClaimAmount) revert BelowMinimum();
         uint256 paid = _payOut(claim.token, claim.recipient, swept, claim.exactUsdtFee);
+        settlements[vault] = Settlement(claim.recipient, uint64(block.timestamp), Outcome.Claimed, paid);
         emit Claimed(vault, claim.recipient, paid, claim.exactUsdtFee, claim.exactBnbAmount);
 
         _sendBnb(claim.recipient, claim.exactBnbAmount);
@@ -135,6 +150,7 @@ contract JapriVaultFactory is EIP712, ReentrancyGuard {
 
         uint256 swept = _sweep(vault, _salt(cancel.cancelSigner, cancel.token, cancel.isFallback), cancel.token);
         uint256 paid = _payOut(cancel.token, cancel.recipient, swept, cancel.exactUsdtFee);
+        settlements[vault] = Settlement(cancel.recipient, uint64(block.timestamp), Outcome.Cancelled, paid);
         emit Cancelled(vault, cancel.recipient, paid, cancel.exactUsdtFee);
     }
 

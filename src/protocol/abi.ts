@@ -8,6 +8,7 @@ export const factoryAbi = parseAbi([
   "function vaultOf(address cancelSigner, address token, bool isFallback) view returns (address)",
   "function nonces(address vault) view returns (uint256)",
   "function claimableBnb(address recipient) view returns (uint256)",
+  "function settlements(address vault) view returns (address recipient, uint64 settledAt, uint8 outcome, uint256 amount)",
   "event Claimed(address indexed vault, address indexed recipient, uint256 amount, uint256 fee, uint256 bnb)",
   "event Cancelled(address indexed vault, address indexed recipient, uint256 amount, uint256 fee)",
   "error Expired()",

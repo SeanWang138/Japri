@@ -235,6 +235,25 @@ contract JapriVaultFactoryTest is Test {
         assertEq(factory.nonces(vault), 1);
     }
 
+    function test_settlementTellsClaimsFromCancels() public {
+        _expectSettlement(address(0), 0, JapriVaultFactory.Outcome.None, 0);
+        usdt.mint(vault, 10.4 ether);
+        _runClaim(_claim(10 ether), 0);
+        _expectSettlement(recipient, block.timestamp, JapriVaultFactory.Outcome.Claimed, 10 ether);
+        vm.warp(block.timestamp + 1 hours);
+        usdt.mint(vault, 5 ether);
+        _runCancel(_cancel(false, 0.08 ether), 0);
+        _expectSettlement(recipient, block.timestamp, JapriVaultFactory.Outcome.Cancelled, 4.92 ether);
+    }
+
+    function _expectSettlement(address to, uint256 at, JapriVaultFactory.Outcome outcome, uint256 amount) private view {
+        (address paidTo, uint64 settledAt, JapriVaultFactory.Outcome how, uint256 paid) = factory.settlements(vault);
+        assertEq(paidTo, to);
+        assertEq(settledAt, at);
+        assertEq(uint8(how), uint8(outcome));
+        assertEq(paid, amount);
+    }
+
     function test_claimRejectsBalanceBelowMinimum() public {
         usdt.mint(vault, 9.9 ether);
         _runClaim(_claim(10 ether), JapriVaultFactory.BelowMinimum.selector);
