@@ -12,7 +12,7 @@ export type ZecWallet = {
 
 export type Quote = {
   fundCents: number;
-  zecAmount: string | null;
+  zecAmount: string;
   revokeCostCents: number;
   expiresAt: number;
 };
@@ -44,6 +44,9 @@ export type ClaimOutcome =
 export type JapriGateway = {
   connectWallet: () => Promise<ZecWallet>;
   disconnectWallet: () => Promise<void>;
+  linkEvmAddress?: () => Promise<string>;
+  zecBalance?: (address: string) => Promise<number>;
+  getTestZec?: (address: string) => Promise<number>;
   quote: (netCents: number) => Promise<Quote>;
   prepareVault: (request: HandoffRequest) => Promise<PreparedVault>;
   fundVault: (

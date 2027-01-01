@@ -38,7 +38,7 @@ type CreateActions = {
 
 const initialState: CreateState = {
   step: "amount",
-  draft: { amount: "10", locked: false, question: "", answer: "" },
+  draft: { amount: "0.0104", unit: "ZEC", locked: false, question: "", answer: "" },
   busy: null,
   quote: null,
   prepared: null,
@@ -126,6 +126,7 @@ export const createCreateStore = (gateway: JapriGateway) =>
           );
           if (get().prepared !== prepared) return;
           set({ step: "ready" });
+          void walletStoreFor(gateway).getState().refreshBalance();
           void get().loadLinks();
         } catch (problem) {
           if (get().prepared !== prepared) return;

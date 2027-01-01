@@ -42,3 +42,35 @@ test("a refused connection can be tried again", async () => {
   refuse = false;
   assert.equal((await store.getState().connect()).address, "u1");
 });
+
+test("the 0x address and balance follow the wallet and leave with it", async () => {
+  const gateway = {
+    ...gatewayWith(async () => ({ address: "u1" })),
+    linkEvmAddress: async () => "0xabc",
+    zecBalance: async () => 1000,
+    getTestZec: async () => 6000,
+  };
+  const store = walletStoreFor(gateway);
+  await store.getState().connect();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(store.getState().evmAddress, "0xabc");
+  assert.equal(store.getState().balanceCents, 1000);
+  await store.getState().topUp();
+  assert.equal(store.getState().balanceCents, 6000);
+  await store.getState().disconnect();
+  assert.equal(store.getState().evmAddress, null);
+  assert.equal(store.getState().balanceCents, null);
+});
+
+test("refusing the 0x address keeps the wallet connected", async () => {
+  const store = walletStoreFor({
+    ...gatewayWith(async () => ({ address: "u1" })),
+    linkEvmAddress: async () => {
+      throw new Error("no");
+    },
+  });
+  await store.getState().connect();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(store.getState().wallet?.address, "u1");
+  assert.equal(store.getState().linking, false);
+});

@@ -1,5 +1,5 @@
 import { GatewayError, type JapriGateway } from "@/application/japri-gateway";
-import { fundingCents } from "@/domain/handoff";
+import { formatZec, fundingCents } from "@/domain/handoff";
 import {
   DEFAULT_EXPIRY_HOURS,
   encodePayload,
@@ -13,7 +13,6 @@ import {
 } from "@/domain/vault";
 
 const HOUR = 3_600_000;
-const MOCK_ZEC_USD_CENTS = 5000;
 const QUOTE_TTL = 60_000;
 const FUNDING_TIME = 4200;
 const RECEIVED = -1;
@@ -114,7 +113,7 @@ export const createMockJapriGateway = ({ claimPath, storageKey }: MockOptions): 
       const fundCents = fundingCents(netCents);
       return {
         fundCents,
-        zecAmount: (fundCents / MOCK_ZEC_USD_CENTS).toFixed(5),
+        zecAmount: formatZec(fundCents),
         revokeCostCents: estimateRevokeCostCents(netCents),
         expiresAt: Date.now() + QUOTE_TTL,
       };

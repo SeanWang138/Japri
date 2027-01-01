@@ -83,6 +83,7 @@ export const createRecoverStore = (gateway: JapriGateway) =>
         const vault = await run();
         set(({ vaults }) => ({ vaults: upsert(vaults, [vault]) }));
         setJob(address);
+        void walletStoreFor(gateway).getState().refreshBalance();
       } catch (problem) {
         await refresh(async () =>
           (await gateway.scanVaults()).filter((vault) => vault.address === address),

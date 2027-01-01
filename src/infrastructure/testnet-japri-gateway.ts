@@ -7,7 +7,7 @@ import {
   type ClaimFailure,
   type JapriGateway,
 } from "@/application/japri-gateway";
-import { REVOKE_FEE_CENTS, RELAYER_FEE_CENTS, fundingCents } from "@/domain/handoff";
+import { REVOKE_FEE_CENTS, RELAYER_FEE_CENTS, formatZec, fundingCents } from "@/domain/handoff";
 import {
   DEFAULT_EXPIRY_HOURS,
   encodePayload,
@@ -15,9 +15,15 @@ import {
   type ClaimPayload,
   type Vault,
 } from "@/domain/vault";
-import { connectNoirWallet, disconnectNoirWallet } from "@/infrastructure/noir-wallet";
+import {
+  connectNoirWallet,
+  disconnectNoirWallet,
+  requestEvmAddress,
+  signWithEvm,
+} from "@/infrastructure/noir-wallet";
 import { factoryAbi, tokenAbi } from "@/protocol/abi";
 import { cancelKey, claimKey } from "@/protocol/keys";
+import { payMessage, signReturn, testZecAbi, toZats, zatsToCents } from "@/protocol/test-zec";
 import { MAX_DEADLINE_SECONDS, type RelayFailure, type RelayRequest, type RelayResult } from "@/protocol/relay";
 import { signCancel, signClaim, signDelegation, signerOf } from "@/protocol/sign";
 import {
@@ -56,10 +62,11 @@ const wait = (milliseconds: number) =>
 const readDeployment = (): Deployment => {
   const factory = process.env.NEXT_PUBLIC_VAULT_FACTORY_ADDRESS ?? "";
   const token = process.env.NEXT_PUBLIC_USDT_ADDRESS ?? "";
-  if (!isAddress(factory) || !isAddress(token)) {
+  const zec = process.env.NEXT_PUBLIC_TEST_ZEC_ADDRESS ?? "";
+  if (!isAddress(factory) || !isAddress(token) || !isAddress(zec)) {
     throw new GatewayError("Testnet is not set up on this site yet. Try the demo instead.");
   }
-  return { chainId: bscTestnet.id, factory, token };
+  return { chainId: bscTestnet.id, factory, token, zec };
 };
 
 const readNotes = (): Record<string, Note> => {
@@ -87,7 +94,11 @@ const post = async <Result>(path: string, body: unknown): Promise<Result> => {
   return (await response.json()) as Result;
 };
 
+type MintResult = { ok: true; balanceCents: number } | { ok: false; reason: RelayFailure };
+
 const relayMessages: Partial<Record<RelayFailure, string>> = {
+  "not-enough-zec": "You do not have enough test ZEC for this link. Get some first, it is free.",
+  expired: "That took too long to sign, so nothing was paid. Try again.",
   busy: "Too many requests right now. Wait a minute and try again.",
   unavailable: "The testnet relayer did not answer. Nothing was lost. Try again in a moment.",
 };
@@ -123,7 +134,8 @@ export const createTestnetJapriGateway = (): JapriGateway => {
     const claimed = chain.outcome === CLAIMED;
     const settled = chain.outcome !== 0 && balanceCents === 0;
     const takenBack = settled && !claimed;
-    const toSelf = chain.recipient.toLowerCase() === cancelSigner.toLowerCase();
+    const asZec = chain.recipient.toLowerCase() === deployment.zec.toLowerCase();
+    const toSelf = asZec || chain.recipient.toLowerCase() === cancelSigner.toLowerCase();
     const paidCents = toCents(chain.amount);
     const guess = settled
       ? claimed
@@ -157,7 +169,7 @@ export const createTestnetJapriGateway = (): JapriGateway => {
         settled && claimed ? { recipient: chain.recipient, txHash: null, at: chain.settledAt } : null,
       revoke:
         takenBack && toSelf
-          ? { zecTxId: note?.cancelTx ?? null, receiver: "testnet", at: chain.settledAt }
+          ? { zecTxId: note?.cancelTx ?? null, receiver: asZec ? "test-zec" : "test-usdt", at: chain.settledAt }
           : null,
       sweep:
         takenBack && !toSelf
@@ -234,12 +246,20 @@ export const createTestnetJapriGateway = (): JapriGateway => {
   const takeBack = async (address: string, recipient?: string): Promise<Vault> => {
     const { key, source } = keyFor(address);
     const { nonce } = await readChain(address as Address);
+    const payout =
+      recipient === undefined && seed ? await requestEvmAddress().catch(() => null) : null;
+    const cancel = await signCancel(deployment, key, {
+      recipient:
+        recipient === undefined
+          ? payout
+            ? deployment.zec
+            : source.cancelSigner
+          : checkRecipient(recipient),
+      nonce,
+      deadline: await deadline(),
+    });
     const result = await relay(
-      await signCancel(deployment, key, {
-        recipient: recipient === undefined ? source.cancelSigner : checkRecipient(recipient),
-        nonce,
-        deadline: await deadline(),
-      }),
+      payout ? await signReturn(deployment, key, cancel, payout) : cancel,
     );
     if (!result.ok) throw new GatewayError(relayMessages[result.reason] ?? "That did not go through.");
     if (source.note) writeNote(address, { ...source.note, cancelTx: result.txHash });
@@ -247,6 +267,46 @@ export const createTestnetJapriGateway = (): JapriGateway => {
       ...source,
       note: source.note && { ...source.note, cancelTx: result.txHash },
     });
+  };
+
+  const zecBalanceOf = async (owner: Address) =>
+    zatsToCents(
+      await reader.readContract({
+        address: deployment.zec,
+        abi: testZecAbi,
+        functionName: "balanceOf",
+        args: [owner],
+      }),
+    );
+
+  const payWithTestZec = async (vault: Address, cents: number) => {
+    const owner = await requestEvmAddress();
+    const [balance, nonce, until] = await Promise.all([
+      zecBalanceOf(owner),
+      reader.readContract({
+        address: deployment.zec,
+        abi: testZecAbi,
+        functionName: "payNonces",
+        args: [owner],
+      }),
+      deadline(),
+    ]);
+    if (balance < cents) throw new GatewayError(relayMessages["not-enough-zec"]);
+    const signature = await signWithEvm(
+      owner,
+      payMessage(deployment, { vault, zats: toZats(cents), nonce, deadline: until }),
+    );
+    const result = await relay({
+      kind: "pay",
+      owner,
+      vault,
+      cents,
+      deadline: Number(until),
+      signature,
+    });
+    if (!result.ok) {
+      throw new GatewayError(relayMessages[result.reason] ?? "The payment did not go through. Try again.");
+    }
   };
 
   const received = (payload: ClaimPayload): Source => ({
@@ -281,9 +341,23 @@ export const createTestnetJapriGateway = (): JapriGateway => {
       await disconnectNoirWallet();
     },
 
+    linkEvmAddress: requestEvmAddress,
+
+    zecBalance: (address) => zecBalanceOf(address as Address),
+
+    getTestZec: async (recipient) => {
+      const result = await post<MintResult>("/api/testnet/mint", { recipient });
+      if (!result.ok) {
+        throw new GatewayError(
+          relayMessages[result.reason] ?? "The test ZEC did not arrive. Try again.",
+        );
+      }
+      return result.balanceCents;
+    },
+
     quote: async (netCents) => ({
       fundCents: fundingCents(netCents),
-      zecAmount: null,
+      zecAmount: formatZec(fundingCents(netCents)),
       revokeCostCents: estimateRevokeCostCents(netCents),
       expiresAt: Date.now() + QUOTE_TTL,
     }),
@@ -337,16 +411,10 @@ export const createTestnetJapriGateway = (): JapriGateway => {
       if (!note) throw new GatewayError("This link was not prepared in this browser.");
       const goal = fundingCents(note.netCents);
 
-      onStage("sent");
       if ((await load(source)).balanceCents < goal) {
-        const result = await post<RelayResult>("/api/testnet/fund", {
-          vault: address,
-          netCents: note.netCents,
-        });
-        if (!result.ok) {
-          throw new GatewayError(relayMessages[result.reason] ?? "The test money did not arrive. Try again.");
-        }
+        await payWithTestZec(address as Address, goal);
       }
+      onStage("sent");
       const funded = { ...note, funding: true };
       writeNote(address, funded);
       onStage("routing");

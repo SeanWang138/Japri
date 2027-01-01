@@ -1,6 +1,6 @@
 import { GatewayError } from "@/application/japri-gateway";
 import { SEED_MESSAGE, masterSeed } from "@/protocol/keys";
-import { keccak256, type Hex } from "viem";
+import { getAddress, keccak256, stringToHex, type Address, type Hex } from "viem";
 
 const SEEDS_KEY = "japri.testnet.seeds.v1";
 const DETECT_MS = 1_500;
@@ -51,4 +51,38 @@ export const disconnectNoirWallet = async (): Promise<void> => {
   const { ZcashClient, getZcashProvider } = await import("@noir-wallet/sdk/chains/zcash");
   const provider = getZcashProvider();
   if (provider) await new ZcashClient(provider).disconnect();
+  const { getEvmProvider } = await import("@noir-wallet/sdk/chains/evm");
+  await getEvmProvider()?.request({
+    method: "wallet_revokePermissions",
+    params: [{ eth_accounts: {} }],
+  });
+};
+
+export const requestEvmAddress = async (): Promise<Address> => {
+  const { getEvmProvider } = await import("@noir-wallet/sdk/chains/evm");
+  const provider = getEvmProvider();
+  if (!provider) {
+    throw new GatewayError("This NoirWallet has no BNB Chain address. Turn on EVM networks in it first.");
+  }
+  try {
+    const known = await provider.request<string[]>({ method: "eth_accounts" });
+    const [account] = known.length
+      ? known
+      : await provider.request<string[]>({ method: "eth_requestAccounts" });
+    return getAddress(account);
+  } catch {
+    throw new GatewayError("NoirWallet did not share your 0x address. Try again and approve it.");
+  }
+};
+
+export const signWithEvm = async (address: Address, message: string): Promise<Hex> => {
+  const { getEvmProvider } = await import("@noir-wallet/sdk/chains/evm");
+  try {
+    const signature = await getEvmProvider()?.request<Hex>({
+      method: "personal_sign",
+      params: [stringToHex(message), address],
+    });
+    if (signature) return signature;
+  } catch {}
+  throw new GatewayError("The payment was not signed in NoirWallet. Nothing was paid.");
 };

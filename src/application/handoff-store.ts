@@ -30,7 +30,7 @@ const RETRY_MESSAGE = "That didn't go through. Try again.";
 
 const initialState: HandoffState = {
   stage: "draft",
-  draft: { amount: "10", locked: false, question: "", answer: "" },
+  draft: { amount: "0.0104", unit: "ZEC", locked: false, question: "", answer: "" },
   receiver: "person",
   handoff: null,
   wallet: null,
