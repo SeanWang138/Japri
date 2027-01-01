@@ -17,6 +17,7 @@ const HOUR = 3_600_000;
 const MOCK_ZEC_USD_CENTS = 5000;
 const QUOTE_TTL = 60_000;
 const FUNDING_TIME = 4200;
+const RECEIVED = -1;
 
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -77,10 +78,14 @@ const newVault = (overrides: Partial<Vault> & Pick<Vault, "netCents">): Vault =>
   ...overrides,
 });
 
+const sentVaults = (): Vault[] =>
+  readVaults().filter(({ index, status }) => index !== RECEIVED && status !== "prepared");
+
 const vaultForPayload = (payload: ClaimPayload): Vault =>
   readVaults().find(({ cancelSigner }) => cancelSigner === payload.cs) ??
   saveVault(
     newVault({
+      index: RECEIVED,
       netCents: payload.min,
       balanceCents: initialBalanceCents(payload.min),
       cancelSigner: payload.cs,
@@ -191,27 +196,25 @@ export const mockJapriGateway: JapriGateway = {
 
   scanVaults: async () => {
     await wait(1100);
-    return readVaults().filter(({ status }) => status !== "prepared");
+    return sentVaults();
   },
 
   importRecovery: async (file) => {
     await wait(800);
     const known = readVaults().find(({ cancelSigner }) => cancelSigner === file.cancelSigner);
-    return (
-      known ??
-      saveVault(
-        newVault({
-          index: file.index,
-          address: file.vault,
-          cancelSigner: file.cancelSigner,
-          netCents: file.netCents,
-          balanceCents: initialBalanceCents(file.netCents),
-          status: "active",
-          createdAt: file.createdAt,
-          expiresAt: file.expiresAt,
-          activeAt: file.createdAt,
-        }),
-      )
+    if (known) return saveVault({ ...known, index: file.index });
+    return saveVault(
+      newVault({
+        index: file.index,
+        address: file.vault,
+        cancelSigner: file.cancelSigner,
+        netCents: file.netCents,
+        balanceCents: initialBalanceCents(file.netCents),
+        status: "active",
+        createdAt: file.createdAt,
+        expiresAt: file.expiresAt,
+        activeAt: file.createdAt,
+      }),
     );
   },
 
@@ -245,7 +248,7 @@ export const mockJapriGateway: JapriGateway = {
         claim: { recipient: randomAddress(), txHash: randomHash(), at: now - 48 * HOUR },
       }),
     );
-    return readVaults().filter(({ status }) => status !== "prepared");
+    return sentVaults();
   },
 
   revoke: async (address) => {
