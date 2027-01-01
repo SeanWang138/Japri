@@ -10,7 +10,8 @@
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "test:contracts": "forge test",
     "deploy:testnet": "set -a && . ./.env.local && set +a && forge script contracts/script/Deploy.s.sol --rpc-url bsc_testnet --broadcast",
-    "test:e2e": "node --experimental-strip-types --test \"e2e/**/*.test.ts\""
+    "test:e2e": "node --experimental-strip-types --test \"e2e/**/*.test.ts\"",
+    "test:testnet": "node --env-file=.env.local --experimental-strip-types --test e2e/testnet.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
