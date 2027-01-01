@@ -5,6 +5,24 @@ export const BrandTile = ({ size }: { size: number }) => (
   <Image src={icon} alt="" width={size} height={size} />
 );
 
+export const Wordmark = ({ className }: { className?: string }) => (
+  <svg viewBox="-1.500 2 120 52" role="img" aria-label="Japri" className={className}>
+    <g fill="none" stroke="currentColor" strokeWidth="5.2" strokeLinecap="round">
+      <path d="M9 16V43A7.500 7.500 0 0 1 1.500 50.500" />
+      <circle cx="31" cy="28" r="12" />
+      <path d="M43 16V40" />
+      <path d="M56 16V51" />
+      <circle cx="68" cy="28" r="12" />
+      <path d="M92 40V28A12 12 0 0 1 103 16.100" />
+      <path d="M115 16V40" />
+    </g>
+    <g fill="currentColor">
+      <circle cx="9" cy="6" r="3.300" />
+      <circle cx="115" cy="6" r="3.300" />
+    </g>
+  </svg>
+);
+
 export const ButterflyGlyph = ({ className }: { className?: string }) => (
   <svg viewBox="4 10 56 50" overflow="visible" fill="currentColor" aria-hidden className={className}>
     <g data-half>
