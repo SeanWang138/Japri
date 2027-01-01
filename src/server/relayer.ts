@@ -46,7 +46,15 @@ const reverts: Record<string, RelayFailure> = {
 
 const SEND_TRIES = 5;
 const SEND_WAIT_MS = 400;
+const CONFIRM_MS = 40_000;
+const DISPLACED_CHECKS = 5;
+const DISPLACED_TRIES = 6;
 const REFUSED = /txpool is full|nonce too low|underpriced|too many requests|rate limit/i;
+
+type Sent = { txHash: Hex; nonce: number };
+
+const pause = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
 const neverSent = (problem: unknown): boolean =>
   problem instanceof Error &&
@@ -74,7 +82,7 @@ export const createRelayer = ({ deployment, reader, wallet, gasPrice }: RelayerO
   let nextNonce = 0;
   let queue: Promise<unknown> = Promise.resolve();
 
-  const submit = (request: SendableRequest): Promise<Hex> => {
+  const submit = (request: SendableRequest): Promise<Sent> => {
     const sent = queue.then(async () => {
       for (let attempt = 1; ; attempt++) {
         const counted = await reader.getTransactionCount({
@@ -85,10 +93,10 @@ export const createRelayer = ({ deployment, reader, wallet, gasPrice }: RelayerO
         try {
           const txHash = await wallet.writeContract({ ...request, nonce, gasPrice } as SendableRequest);
           nextNonce = nonce + 1;
-          return txHash;
+          return { txHash, nonce };
         } catch (problem) {
           if (attempt === SEND_TRIES || !neverSent(problem)) throw problem;
-          await new Promise((resolve) => setTimeout(resolve, SEND_WAIT_MS * attempt));
+          await pause(SEND_WAIT_MS * attempt * (1 + Math.random()));
         }
       }
     });
@@ -96,14 +104,29 @@ export const createRelayer = ({ deployment, reader, wallet, gasPrice }: RelayerO
     return sent;
   };
 
-  const settle = async (txHash: Hex): Promise<boolean> => {
-    try {
-      const { status } = await reader.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
-      return status === "success";
-    } catch (problem) {
-      nextNonce = 0;
-      throw problem;
+  const outcomeOf = async ({ txHash, nonce }: Sent): Promise<"success" | "reverted" | "displaced"> => {
+    const giveUpAt = Date.now() + CONFIRM_MS;
+    let passed = 0;
+    while (Date.now() < giveUpAt) {
+      const [receipt, mined] = await Promise.all([
+        reader.getTransactionReceipt({ hash: txHash }).catch(() => null),
+        reader.getTransactionCount({ address: wallet.account.address }).catch(() => 0),
+      ]);
+      if (receipt) return receipt.status;
+      if (mined > nonce && ++passed >= DISPLACED_CHECKS) return "displaced";
+      await pause(reader.pollingInterval);
     }
+    nextNonce = 0;
+    throw new Error("The transaction was not confirmed in time");
+  };
+
+  const execute = async (prepare: () => Promise<SendableRequest>): Promise<Hex | null> => {
+    for (let attempt = 1; attempt <= DISPLACED_TRIES; attempt++) {
+      const sent = await submit(await prepare());
+      const outcome = await outcomeOf(sent);
+      if (outcome !== "displaced") return outcome === "success" ? sent.txHash : null;
+    }
+    throw new Error("Other transactions kept taking this one's place");
   };
 
   const cancelOf = (request: CancelRequest | ReturnRequest) => ({
@@ -188,8 +211,8 @@ export const createRelayer = ({ deployment, reader, wallet, gasPrice }: RelayerO
   const send = async (request: RelayRequest, vault: Hex): Promise<RelayResult> => {
     const missing = await shortfall(request, vault);
     if (missing) return { ok: false, reason: missing };
-    const txHash = await submit(await simulate(request));
-    return (await settle(txHash)) ? { ok: true, txHash } : { ok: false, reason: "unavailable" };
+    const txHash = await execute(() => simulate(request));
+    return txHash ? { ok: true, txHash } : { ok: false, reason: "unavailable" };
   };
 
   const vaultFor = (request: RelayRequest): Hex =>
@@ -222,13 +245,16 @@ export const createRelayer = ({ deployment, reader, wallet, gasPrice }: RelayerO
 
     giveTestZec: async (recipient: Hex) => {
       const before = zatsToCents(await zecOf(recipient));
-      const txHash = await submit({
-        address: zec,
-        abi: testZecAbi,
-        functionName: "mint",
-        args: [recipient, toZats(TEST_ZEC_CENTS)],
-      } as SendableRequest);
-      if (!(await settle(txHash))) throw new Error("Minting failed");
+      const txHash = await execute(
+        async () =>
+          ({
+            address: zec,
+            abi: testZecAbi,
+            functionName: "mint",
+            args: [recipient, toZats(TEST_ZEC_CENTS)],
+          }) as SendableRequest,
+      );
+      if (!txHash) throw new Error("Minting failed");
       return { txHash, balanceCents: before + TEST_ZEC_CENTS };
     },
   };

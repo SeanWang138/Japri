@@ -303,3 +303,31 @@ test("a full transaction pool is retried, a lost answer is not", async () => {
   assert.equal(await zecOf(lucky), toZats(5000));
   await assert.rejects(answering(["The request timed out."]).giveTestZec(newcomer()));
 });
+
+test("a transaction whose place was taken by another server is sent again", async () => {
+  let stolen = false;
+  const robbed = createRelayer({
+    deployment,
+    reader,
+    wallet: {
+      ...wallet,
+      writeContract: (async (request: Parameters<typeof wallet.writeContract>[0]) => {
+        if (stolen) return wallet.writeContract(request);
+        stolen = true;
+        await wallet.sendTransaction({ to: wallet.account.address, value: BigInt(0), nonce: request.nonce });
+        return `0x${"ab".repeat(32)}`;
+      }) as typeof wallet.writeContract,
+    },
+  });
+  const recipient = newcomer();
+  const { txHash } = await robbed.giveTestZec(recipient);
+  assert.notEqual(txHash, `0x${"ab".repeat(32)}`);
+  assert.equal(await zecOf(recipient), toZats(5000));
+});
+
+test("several servers can share one relayer wallet", async () => {
+  const servers = Array.from({ length: 4 }, () => createRelayer({ deployment, reader, wallet }));
+  const recipients = Array.from({ length: 8 }, newcomer);
+  await Promise.all(recipients.map((recipient, index) => servers[index % 4].giveTestZec(recipient)));
+  for (const recipient of recipients) assert.equal(await zecOf(recipient), toZats(5000));
+});
