@@ -154,6 +154,33 @@ describe("testnet in the browser", { concurrency: true }, () => {
     assert.deepEqual([...sender.problems, ...rescue.problems, ...receiver.problems], []);
   });
 
+  test("the header connects and disconnects one wallet for every screen", async () => {
+    const { page, problems } = await openSite(walletSignature());
+    await page.goto(`${site}/app`);
+    await page.getByRole("button", { name: "Connect wallet" }).click();
+    const account = page.getByRole("button", { name: /^Wallet connected/ });
+    await account.waitFor({ timeout: 20_000 });
+    await page.getByRole("link", { name: "Recover", exact: true }).click();
+    await page.getByText("Connected to").waitFor();
+    await account.click();
+    await page.getByRole("button", { name: "Disconnect" }).click();
+    await page.getByRole("button", { name: "Connect wallet" }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Your links" }).count(), 0);
+    assert.deepEqual(problems, []);
+  });
+
+  test("the faucet sends test USDT to an address with no BNB", async () => {
+    const { page, problems } = await openSite();
+    const recipient = privateKeyToAddress(generatePrivateKey());
+    await page.goto(`${site}/faucet`);
+    await page.getByLabel("Your 0x address").fill(recipient);
+    await page.getByRole("button", { name: "$50" }).click();
+    await page.getByRole("button", { name: "Mint test USDT" }).click();
+    await page.getByText("$50.00 in test USDT has arrived.").waitFor({ timeout: 45_000 });
+    assert.equal(await usdt(recipient), toTokenUnits(5000));
+    assert.deepEqual(problems, []);
+  });
+
   test("without NoirWallet the app says so and nothing is paid", async () => {
     const visitor = await openSite();
     await visitor.page.goto(`${site}/app`);
