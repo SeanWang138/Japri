@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" role="img" aria-label="Japri"><svg x="0" y="2" width="52" height="52" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tile" x1="8" y1="0" x2="52" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6f98ff" />
+      <stop offset="1" stop-color="#1f45c4" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#tile)" />
+  <g transform="rotate(24 32 32) translate(12.160 10.300) scale(.62)" fill="#fff">
+    <path d="M30.700 31.500C29.500 20 20.500 11.500 10.500 12C6 12.200 5 16 6.500 20C9 27.500 17 33.500 30.700 33.500Z" />
+    <path d="M33.300 31.500C34.500 20 43.500 11.500 53.500 12C58 12.200 59 16 57.500 20C55 27.500 47 33.500 33.300 33.500Z" />
+    <path d="M30.700 35C20 34.500 12.500 37.500 12.500 43.500C12.500 49.500 17.500 52 21.500 51.500C21.500 54.500 20.500 56.500 19 58.500C26 56.500 30 47.500 30.700 36.500Z" opacity=".78" />
+    <path d="M33.300 35C44 34.500 51.500 37.500 51.500 43.500C51.500 49.500 46.500 52 42.500 51.500C42.500 54.500 43.500 56.500 45 58.500C38 56.500 34 47.500 33.300 36.500Z" opacity=".78" />
+  </g>
+</svg><svg x="66" y="2" width="120" height="52" viewBox="-1.5 2 120 52" color="#ffffff"><g fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round">
+      <path d="M9 16V43A7.500 7.500 0 0 1 1.500 50.500" />
+      <circle cx="31" cy="28" r="12" />
+      <path d="M43 16V40" />
+      <path d="M56 16V51" />
+      <circle cx="68" cy="28" r="12" />
+      <path d="M92 40V28A12 12 0 0 1 103 16.100" />
+      <path d="M115 16V40" />
+    </g>
+    <g fill="currentColor">
+      <circle cx="9" cy="6" r="3.300" />
+      <circle cx="115" cy="6" r="3.300" />
+    </g>
+  </svg></svg>
