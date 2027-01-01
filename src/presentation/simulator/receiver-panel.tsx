@@ -12,7 +12,9 @@ import { Segmented } from "@/presentation/ui/segmented";
 const shorten = (value: string) => `${value.slice(0, 8)}…${value.slice(-6)}`;
 
 const ReceiverSwitch = () => {
-  const { stage, receiver, selectReceiver } = useHandoff();
+  const stage = useHandoff((state) => state.stage);
+  const receiver = useHandoff((state) => state.receiver);
+  const selectReceiver = useHandoff((state) => state.selectReceiver);
 
   return (
     <Segmented
@@ -27,7 +29,9 @@ const ReceiverSwitch = () => {
 };
 
 const ClaimForm = ({ handoff, receiver }: { handoff: Handoff; receiver: Receiver }) => {
-  const { stage, error, claim } = useHandoff();
+  const stage = useHandoff((state) => state.stage);
+  const error = useHandoff((state) => state.error);
+  const claim = useHandoff((state) => state.claim);
   const [answer, setAnswer] = useState("");
   const claiming = stage === "claiming";
   const action = receiver === "person" ? "Claim" : "Run claim tool";
@@ -78,7 +82,11 @@ const Receipt = ({ handoff, wallet }: { handoff: Handoff; wallet: string }) => (
 );
 
 export const ReceiverPanel = () => {
-  const { stage, draft, receiver, handoff, wallet } = useHandoff();
+  const stage = useHandoff((state) => state.stage);
+  const receiver = useHandoff((state) => state.receiver);
+  const handoff = useHandoff((state) => state.handoff);
+  const wallet = useHandoff((state) => state.wallet);
+  const draft = useHandoff((state) => state.draft);
 
   return (
     <div className="p-6 md:p-10">

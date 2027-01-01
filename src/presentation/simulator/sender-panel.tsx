@@ -115,7 +115,9 @@ const DraftForm = () => {
 };
 
 const LinkControls = ({ handoff }: { handoff: Handoff }) => {
-  const { stage, revoke, reset } = useHandoff();
+  const stage = useHandoff((state) => state.stage);
+  const revoke = useHandoff((state) => state.revoke);
+  const reset = useHandoff((state) => state.reset);
   const returned = formatUsd(revocableCents(handoff.netCents));
   const finished = stage === "claimed" || stage === "revoked";
 
