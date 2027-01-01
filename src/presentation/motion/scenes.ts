@@ -280,57 +280,20 @@ export const hologram = () => {
   const sign = document.querySelector<HTMLElement>(part("hologram"));
   if (!sign) return;
 
-  const layer = (name: string) => sign.querySelector(`[data-layer="${name}"]`);
-  const ghosts = [layer("hologram-ghost-cool"), layer("hologram-ghost-warm")];
-  const visible = {
+  ScrollTrigger.create({
     trigger: part("closing"),
     start: "top bottom",
     end: "bottom top",
-    toggleActions: "play pause resume pause",
-  };
+    toggleClass: { targets: sign, className: "is-live" },
+  });
 
   gsap
     .timeline({
+      defaults: { ease: "power2.out" },
       scrollTrigger: { trigger: part("closing"), start: "top 62%", end: "top 8%", scrub: 1 },
     })
-    .fromTo(part("hologram-beam"), { opacity: 0, scaleY: 0.2 }, { opacity: 1, scaleY: 1, transformOrigin: "50% 100%", ease: "power2.out" }, 0)
-    .fromTo(
-      sign,
-      { yPercent: 62, opacity: 0 },
-      { yPercent: 0, opacity: 1, ease: "power2.out" },
-      0.1,
-    );
-
-  gsap.fromTo(
-    sign.querySelectorAll(".hologram-layer"),
-    { yPercent: 2.5 },
-    {
-      yPercent: -2.5,
-      duration: 3.4,
-      ease: "sine.inOut",
-      repeat: -1,
-      yoyo: true,
-      scrollTrigger: visible,
-    },
-  );
-
-  gsap.fromTo(
-    sign,
-    { "--sheen": "200%" },
-    { "--sheen": "0%", duration: 9, ease: "none", repeat: -1, scrollTrigger: visible },
-  );
-  gsap.fromTo(
-    layer("scan"),
-    { yPercent: -120 },
-    { yPercent: 720, duration: 3.6, ease: "none", repeat: -1, scrollTrigger: visible },
-  );
-  gsap
-    .timeline({ repeat: -1, repeatDelay: 3.4, scrollTrigger: visible })
-    .to(ghosts, { x: (index) => (index === 0 ? -9 : 9), duration: 0.05, ease: "steps(1)" })
-    .to(layer("hologram-fill"), { opacity: 0.45, duration: 0.05, ease: "steps(1)" }, "<")
-    .to(ghosts, { x: (index) => (index === 0 ? 4 : -4), duration: 0.06, ease: "steps(1)" })
-    .to(ghosts, { x: 0, duration: 0.06, ease: "steps(1)" })
-    .to(layer("hologram-fill"), { opacity: 0.72, duration: 0.05, ease: "steps(1)" }, "<");
+    .fromTo(part("hologram-beam"), { opacity: 0 }, { opacity: 1 }, 0)
+    .fromTo(sign, { yPercent: 62, opacity: 0 }, { yPercent: 0, opacity: 1 }, 0.1);
 };
 
 export const marquee = () => {
@@ -410,7 +373,7 @@ export const reveals = () => {
   });
 
   gsap.from(part("closing"), {
-    clipPath: "inset(6% 12% 0% 12% round 32px)",
+    y: () => window.innerHeight * 0.14,
     ease: "power2.out",
     scrollTrigger: { trigger: part("closing"), start: "top 100%", end: "top 35%", scrub: 1 },
   });

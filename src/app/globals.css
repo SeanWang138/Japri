@@ -326,7 +326,6 @@
   }
 
   .hologram {
-    --sheen: 0%;
     top: 38cqh;
     left: 0;
     width: 100%;
@@ -336,65 +335,86 @@
     line-height: 0.86;
     letter-spacing: -0.015em;
     text-align: center;
-    mask-image: linear-gradient(to bottom, black 52%, rgb(0 0 0 / 0.6) 74%, transparent 98%);
 
     @media (width < 48rem) {
       top: 49cqh;
     }
   }
 
+  .hologram-float,
+  .hologram-sign,
   .hologram-layer {
     position: absolute;
     inset: 0;
+  }
+
+  .hologram-sign,
+  .hologram-glare {
+    will-change: transform;
+    mask-image: linear-gradient(to bottom, black 52%, rgb(0 0 0 / 0.6) 74%, transparent 98%);
+  }
+
+  .hologram-layer,
+  .hologram-glare {
     color: transparent;
   }
 
   .hologram-fill {
     background:
       repeating-linear-gradient(to bottom, rgb(3 6 15 / 0.62) 0 2px, transparent 2px 5px),
-      linear-gradient(
-        112deg,
-        #16307f 0%,
-        #3259d6 14%,
-        #9be7ff 24%,
-        #dce8ff 29%,
-        #8fb0ff 36%,
-        #2443a8 50%,
-        #16307f 50%,
-        #3259d6 64%,
-        #9be7ff 74%,
-        #dce8ff 79%,
-        #8fb0ff 86%,
-        #2443a8 100%
-      );
-    background-position:
-      0 0,
-      var(--sheen) 0;
-    background-size:
-      100% 100%,
-      200% 100%;
+      linear-gradient(112deg, #2443a8 10%, #3259d6 34%, #6f93f5 52%, #3259d6 68%, #2443a8 90%);
     background-clip: text;
     opacity: 0.72;
+  }
+
+  .hologram-window {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    overflow: hidden;
+    visibility: hidden;
+    mask-image: linear-gradient(104deg, transparent 12%, black 46% 54%, transparent 88%);
+  }
+
+  .hologram-glare {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 250%;
+    background:
+      repeating-linear-gradient(to bottom, rgb(3 6 15 / 0.5) 0 2px, transparent 2px 5px),
+      linear-gradient(#dce8ff, #9be7ff);
+    background-clip: text;
+  }
+
+  .hologram.is-live {
+    & .hologram-float {
+      animation: hologram-float 3.4s ease-in-out infinite alternate;
+    }
+
+    & .hologram-window {
+      visibility: visible;
+      animation: hologram-window 6s linear infinite;
+    }
+
+    & .hologram-glare {
+      animation: hologram-glare 6s linear infinite;
+    }
+
+    & .hologram-scan {
+      visibility: visible;
+      animation: hologram-scan 3.6s linear infinite;
+    }
   }
 
   .hologram-edge {
     -webkit-text-stroke: 1.5px rgb(214 228 255 / 0.85);
   }
 
-  .hologram-ghost-cool {
-    -webkit-text-stroke: 1px rgb(120 226 255 / 0.55);
-    translate: -0.012em 0.004em;
-  }
-
-  .hologram-ghost-warm {
-    -webkit-text-stroke: 1px rgb(90 124 255 / 0.7);
-    translate: 0.014em -0.004em;
-  }
-
   .hologram-scan {
     position: absolute;
     inset: 0;
     height: 14%;
+    visibility: hidden;
     background: linear-gradient(to bottom, transparent, rgb(150 190 255 / 0.16) 88%, rgb(200 222 255 / 0.6));
     mask-image: linear-gradient(to right, transparent 4%, black 30%, black 70%, transparent 96%);
   }
@@ -516,6 +536,42 @@
 @keyframes wing-right {
   to {
     transform: rotateY(6deg);
+  }
+}
+
+@keyframes hologram-float {
+  from {
+    transform: translateY(2.5%);
+  }
+  to {
+    transform: translateY(-2.5%);
+  }
+}
+
+@keyframes hologram-window {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes hologram-glare {
+  from {
+    transform: translateX(40%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes hologram-scan {
+  from {
+    transform: translateY(-120%);
+  }
+  to {
+    transform: translateY(720%);
   }
 }
 
