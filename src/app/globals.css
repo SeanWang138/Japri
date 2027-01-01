@@ -47,6 +47,18 @@
     background: var(--color-paper);
     color: var(--color-ink);
     color-scheme: light;
+
+    &:has(.docs:not([style*="display: none"])) {
+      background: #05070f;
+    }
+  }
+
+  .docs {
+    color-scheme: dark;
+  }
+
+  .docs :focus-visible {
+    outline-color: #8fb0ff;
   }
 
   section[id] {
