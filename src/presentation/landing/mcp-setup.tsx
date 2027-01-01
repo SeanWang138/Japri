@@ -1,3 +1,4 @@
+import { TypedOnce } from "@/presentation/motion/typed";
 import { CopyButton } from "@/presentation/ui/copy-button";
 
 const config = `{
@@ -25,7 +26,9 @@ export const McpSetup = () => (
         <div className="absolute top-3 right-3">
           <CopyButton text={config} />
         </div>
-        <pre className="overflow-x-auto p-6 font-mono text-sm leading-relaxed">{config}</pre>
+        <pre className="overflow-x-auto p-6 font-mono text-sm leading-relaxed">
+          <TypedOnce text={config} />
+        </pre>
       </div>
       <p className="mt-3 text-sm text-mist">Preview. Not published yet.</p>
     </div>
