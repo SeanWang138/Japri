@@ -26,7 +26,7 @@ const readyFlights = {
 };
 
 const fundingFlights = {
-  sent: { progress: 25, caption: "Sending your shielded ZEC" },
+  sent: { progress: 25, caption: "Sending the money" },
   routing: { progress: 40, caption: "Routing it to a one-time vault" },
   ready: readyFlights.open,
 };

@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import type { ClaimView } from "@/application/claim-store";
 import { Panel } from "@/presentation/app-shell/boxes";
 import { Disclosure } from "@/presentation/app-shell/disclosure";
-import { code } from "@/presentation/app-shell/styles";
+import { OnChain } from "@/presentation/app-shell/on-chain";
+import { useNetwork } from "@/presentation/app-shell/workspace";
 import { ClaimForm } from "@/presentation/claim/claim-form";
 import { ClaimNotice } from "@/presentation/claim/claim-notice";
 import { ClaimReceipt } from "@/presentation/claim/claim-receipt";
@@ -29,26 +30,32 @@ const Body = ({ view }: { view: ClaimView }) => {
 
 const TechnicalDetails = () => {
   const vault = useClaim((state) => state.vault);
+  const testnet = useNetwork() === "testnet";
   if (!vault) return null;
 
+  const hash = vault.claim?.txHash;
   const rows = [
-    ["Vault address", vault.address],
-    ...(vault.claim ? [["Transaction hash", vault.claim.txHash]] : []),
+    { term: "Vault address", kind: "address" as const, value: vault.address },
+    ...(hash ? [{ term: "Transaction hash", kind: "tx" as const, value: hash }] : []),
   ];
 
   return (
     <div className="mt-8 -mb-3 md:-mb-5">
       <Disclosure summary="Technical details">
         <dl className="space-y-3 text-sm">
-          {rows.map(([term, value]) => (
+          {rows.map(({ term, kind, value }) => (
             <div key={term}>
               <dt className="text-mist">{term}</dt>
-              <dd className={`${code} mt-1 break-all`}>{value}</dd>
+              <dd className="mt-1">
+                <OnChain kind={kind} value={value} full />
+              </dd>
             </div>
           ))}
         </dl>
         <p className="mt-3 text-sm text-mist">
-          Simulated. These values do not exist on BNB Chain.
+          {testnet
+            ? "Real transactions on BNB testnet. Test USDT has no value."
+            : "Simulated. These values do not exist on BNB Chain."}
         </p>
       </Disclosure>
     </div>

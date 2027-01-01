@@ -3,23 +3,24 @@
 import { useRef, useState } from "react";
 import type { VaultAction } from "@/application/recover-store";
 import { formatUsd } from "@/domain/handoff";
-import { planRevoke, shorten, type Vault } from "@/domain/vault";
+import { planRevoke, type Vault } from "@/domain/vault";
 import { Disclosure } from "@/presentation/app-shell/disclosure";
 import { Moment } from "@/presentation/app-shell/moment";
+import { OnChain } from "@/presentation/app-shell/on-chain";
 import {
-  code,
   dangerAction,
   numeric,
   payAction,
   primaryAction,
 } from "@/presentation/app-shell/styles";
 import { VaultStatusBadge } from "@/presentation/app-shell/vault-status";
+import { useNetwork } from "@/presentation/app-shell/workspace";
 import { Row } from "./row";
 import { useRecover } from "./use-recover";
 import { RevokeConfirm, SweepForm } from "./vault-actions";
 
 const runningMessage: Record<VaultAction, string> = {
-  revoke: "Swapping the balance back to ZEC. Keep this page open.",
+  revoke: "Bringing the balance back. Keep this page open.",
   shield: "Moving the ZEC into your shielded balance.",
   sweep: "Sending the balance to your address.",
 };
@@ -35,6 +36,9 @@ const describe = (vault: Vault, expired: boolean): string => {
     case "swept":
       return "The remaining balance was sent to your 0x address.";
     case "returned":
+      if (vault.revoke?.receiver === "testnet") {
+        return "The test USDT is back at an address only you control. On mainnet it returns as ZEC.";
+      }
       return vault.revoke?.receiver === "transparent"
         ? "The ZEC landed in a public address, where anyone can see the balance. Shield it to make it private again."
         : "The ZEC is in your shielded balance. Nothing left to do.";
@@ -56,18 +60,21 @@ const nextAction = (vault: Vault): VaultAction | null => {
 };
 
 const Facts = ({ vault, expired }: { vault: Vault; expired: boolean }) => {
+  const testnet = useNetwork() === "testnet";
   const receipt = vault.sweep ?? vault.claim;
 
   return (
     <dl className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
       <Row label="Balance left">{formatUsd(vault.balanceCents)}</Row>
-      <Row label="Created">
-        <Moment at={vault.createdAt} />
-      </Row>
+      {vault.createdAt !== null && (
+        <Row label="Created">
+          <Moment at={vault.createdAt} />
+        </Row>
+      )}
       <Row label="Vault address">
-        <span className={code}>{shorten(vault.address)}</span>
+        <OnChain kind="address" value={vault.address} />
       </Row>
-      {(vault.status === "active" || vault.status === "funding") && (
+      {vault.expiresAt !== null && (vault.status === "active" || vault.status === "funding") && (
         <Row label={expired ? "Expired" : "Expires"}>
           <Moment at={vault.expiresAt} />
         </Row>
@@ -75,16 +82,18 @@ const Facts = ({ vault, expired }: { vault: Vault; expired: boolean }) => {
       {receipt && (
         <>
           <Row label="Sent to">
-            <span className={code}>{shorten(receipt.recipient)}</span>
+            <OnChain kind="address" value={receipt.recipient} />
           </Row>
-          <Row label="Simulated transaction">
-            <span className={code}>{shorten(receipt.txHash)}</span>
-          </Row>
+          {receipt.txHash && (
+            <Row label={testnet ? "Transaction" : "Simulated transaction"}>
+              <OnChain kind="tx" value={receipt.txHash} />
+            </Row>
+          )}
         </>
       )}
-      {vault.revoke && (
-        <Row label="Simulated ZEC transaction">
-          <span className={code}>{shorten(vault.revoke.zecTxId)}</span>
+      {vault.revoke?.zecTxId && (
+        <Row label={testnet ? "Transaction" : "Simulated ZEC transaction"}>
+          <OnChain kind="tx" value={vault.revoke.zecTxId} />
         </Row>
       )}
       {vault.question && (
@@ -98,7 +107,8 @@ const Facts = ({ vault, expired }: { vault: Vault; expired: boolean }) => {
 
 export const VaultRow = ({ vault, order }: { vault: Vault; order: number }) => {
   const job = useRecover((state) => state.jobs[vault.address]);
-  const expired = useRecover((state) => vault.expiresAt <= state.checkedAt);
+  const expired = useRecover((state) => vault.expiresAt !== null && vault.expiresAt <= state.checkedAt);
+  const testnet = useNetwork() === "testnet";
   const revoke = useRecover((state) => state.revoke);
   const shield = useRecover((state) => state.shield);
   const [open, setOpen] = useState(false);
@@ -107,7 +117,7 @@ export const VaultRow = ({ vault, order }: { vault: Vault; order: number }) => {
   const closed =
     vault.status === "claimed" ||
     vault.status === "swept" ||
-    vault.revoke?.receiver === "shielded";
+    (vault.revoke !== null && vault.revoke.receiver !== "transparent");
   const running = job?.phase === "running";
   const action = nextAction(vault);
   const plan = planRevoke(vault.balanceCents);
@@ -159,7 +169,7 @@ export const VaultRow = ({ vault, order }: { vault: Vault; order: number }) => {
 
         {action === "revoke" && !open && !running && (
           <button type="button" onClick={() => toggle(true)} className={`${dangerAction} w-full`}>
-            Revoke to ZEC
+            {testnet ? "Take it back" : "Revoke to ZEC"}
           </button>
         )}
         {action === "sweep" && !open && (
@@ -206,7 +216,7 @@ export const VaultRow = ({ vault, order }: { vault: Vault; order: number }) => {
       )}
       {job?.phase === "failed" && job.action === action && (
         <p role="alert" className="mt-4 text-[15px] text-signal-text">
-          That did not go through. Try again.
+          {job.message}
         </p>
       )}
     </li>

@@ -11,6 +11,7 @@ import {
   quietAction,
   title,
 } from "@/presentation/app-shell/styles";
+import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FileArrowUpIcon, WalletIcon } from "@/presentation/ui/icons";
 import { useRecover } from "./use-recover";
 
@@ -20,6 +21,7 @@ export const WalletScan = () => {
   const wallet = useRecover((state) => state.wallet);
   const count = useRecover((state) => state.vaults.length);
   const scan = useRecover((state) => state.scan);
+  const simulated = useNetwork() === "simulation";
 
   const label =
     lookup === "connecting"
@@ -54,11 +56,12 @@ export const WalletScan = () => {
           "Looking for your links."
         ) : wallet ? (
           <>
-            Connected to <span className={code}>{shorten(wallet.address)}</span> (simulated).{" "}
+            Connected to <span className={code}>{shorten(wallet.address)}</span>
+            {simulated && " (simulated)"}.{" "}
             {count} {count === 1 ? "link" : "links"} listed.
           </>
         ) : (
-          "Simulated. No real wallet is opened."
+          simulated ? "Simulated. No real wallet is opened." : "Opens NoirWallet to sign one message. It moves no money."
         )}
       </p>
       {error && (

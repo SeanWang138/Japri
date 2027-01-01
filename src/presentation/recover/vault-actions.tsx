@@ -17,6 +17,7 @@ import {
   primaryAction,
   quietAction,
 } from "@/presentation/app-shell/styles";
+import { useNetwork } from "@/presentation/app-shell/workspace";
 import { Row } from "./row";
 import { useRecover } from "./use-recover";
 
@@ -30,36 +31,46 @@ type RevokeConfirmProps = {
   onCancel: () => void;
 };
 
-export const RevokeConfirm = ({ vault, swapCents, onConfirm, onCancel }: RevokeConfirmProps) => (
-  <div className={drawer}>
-    <div>
-      <h4 className="text-lg">Revoke this link?</h4>
-      <p className="mt-2 leading-relaxed text-mist">
-        The link stops working and the balance is swapped back to your ZEC wallet. Sending and
-        taking back costs about{" "}
-        <span className={numeric}>{formatUsd(estimateRevokeCostCents(vault.netCents))}</span> in
-        total, including swap costs. This is an estimate from simulated rates.
-      </p>
-    </div>
-    <div>
-      <dl className="grid gap-2">
-        <Row label="Vault balance">{formatUsd(vault.balanceCents)}</Row>
-        <Row label="Fee">-{formatUsd(REVOKE_FEE_CENTS)}</Row>
-        <div className={`${divider} mt-1 pt-3`}>
-          <Row label="Swapped to ZEC">{formatUsd(swapCents)}</Row>
+export const RevokeConfirm = ({ vault, swapCents, onConfirm, onCancel }: RevokeConfirmProps) => {
+  const testnet = useNetwork() === "testnet";
+
+  return (
+    <div className={drawer}>
+      <div>
+        <h4 className="text-lg">Revoke this link?</h4>
+        <p className="mt-2 leading-relaxed text-mist">
+          {testnet ? (
+            "The link stops working and the test USDT comes back to an address only you control. On mainnet it is swapped back to ZEC."
+          ) : (
+            <>
+              The link stops working and the balance is swapped back to your ZEC wallet. Sending and
+              taking back costs about{" "}
+              <span className={numeric}>{formatUsd(estimateRevokeCostCents(vault.netCents))}</span> in
+              total, including swap costs. This is an estimate from simulated rates.
+            </>
+          )}
+        </p>
+      </div>
+      <div>
+        <dl className="grid gap-2">
+          <Row label="Vault balance">{formatUsd(vault.balanceCents)}</Row>
+          <Row label="Fee">-{formatUsd(REVOKE_FEE_CENTS)}</Row>
+          <div className={`${divider} mt-1 pt-3`}>
+            <Row label={testnet ? "Comes back" : "Swapped to ZEC"}>{formatUsd(swapCents)}</Row>
+          </div>
+        </dl>
+        <div className={buttons}>
+          <button type="button" onClick={onConfirm} className={dangerAction}>
+            Confirm revoke
+          </button>
+          <button type="button" onClick={onCancel} className={quietAction}>
+            Keep the link
+          </button>
         </div>
-      </dl>
-      <div className={buttons}>
-        <button type="button" onClick={onConfirm} className={dangerAction}>
-          Confirm revoke
-        </button>
-        <button type="button" onClick={onCancel} className={quietAction}>
-          Keep the link
-        </button>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 type SweepFormProps = {
   vault: Vault;

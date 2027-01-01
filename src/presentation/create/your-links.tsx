@@ -22,7 +22,7 @@ const LinkRow = ({ vault }: { vault: Vault }) => {
         <VaultStatusBadge status={vault.status} />
       </span>
       <span className="grow basis-44 text-sm">
-        <Moment at={vault.createdAt} />
+        {vault.createdAt !== null && <Moment at={vault.createdAt} />}
         {vault.question && <span className="text-mist">, locked</span>}
       </span>
       {vault.status === "active" && (

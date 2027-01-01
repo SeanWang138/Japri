@@ -2,6 +2,7 @@
 
 import { Panel } from "@/presentation/app-shell/boxes";
 import { headline, label, quietAction, title } from "@/presentation/app-shell/styles";
+import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FlightPath } from "@/presentation/ui/flight-path";
 import { BackupImport, WalletScan } from "./find-links";
 import { useRecover } from "./use-recover";
@@ -9,8 +10,8 @@ import { VaultRow } from "./vault-row";
 
 const flights = {
   idle: { progress: 50, caption: "Find a link to take back", homebound: false },
-  flying: { progress: 25, caption: "Flying back to ZEC", homebound: true },
-  home: { progress: 0, caption: "Home again as ZEC", homebound: true },
+  flying: { progress: 25, caption: "Flying back to you", homebound: true },
+  home: { progress: 0, caption: "Home again", homebound: true },
 };
 
 const RecoverFlight = () => {
@@ -29,6 +30,14 @@ const RecoverFlight = () => {
 const EmptyList = () => {
   const lookup = useRecover((state) => state.lookup);
   const loadSamples = useRecover((state) => state.loadSamples);
+
+  if (useNetwork() === "testnet") {
+    return (
+      <p className="mt-6 max-w-[60ch] leading-relaxed text-mist">
+        No links were found for this wallet on testnet. Add a backup, or create a link first.
+      </p>
+    );
+  }
 
   return (
     <div className="mt-6 grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_220px] md:gap-10">

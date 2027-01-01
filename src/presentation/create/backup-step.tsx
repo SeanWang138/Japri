@@ -12,6 +12,7 @@ import {
   quietAction,
   textAction,
 } from "@/presentation/app-shell/styles";
+import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FactRow } from "@/presentation/create/fact-row";
 import { useCreate } from "@/presentation/create/use-create";
 import { Coin } from "@/presentation/ui/coin";
@@ -61,6 +62,7 @@ const RecoveryBackup = ({ recovery }: { recovery: RecoveryFile }) => {
 
 const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
   const { wallet, busy, backedUp, error, refreshQuote, pay } = useCreate();
+  const testnet = useNetwork() === "testnet";
   const secondsLeft = useSecondsUntil(quote.expiresAt);
   const expired = secondsLeft === 0;
   const hint = expired
@@ -81,12 +83,16 @@ const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
         >
           {formatUsd(netCents)}
         </FactRow>
-        <FactRow label="You pay, at a simulated rate">
-          {quote.zecAmount} <Coin symbol="ZEC" />
-        </FactRow>
+        {quote.zecAmount === null ? (
+          <FactRow label="You pay on testnet">Nothing</FactRow>
+        ) : (
+          <FactRow label="You pay, at a simulated rate">
+            {quote.zecAmount} <Coin symbol="ZEC" />
+          </FactRow>
+        )}
         <FactRow label="Quote valid for">{expired ? "Expired" : `${secondsLeft}s`}</FactRow>
         {wallet && (
-          <FactRow label="Simulated wallet">
+          <FactRow label={testnet ? "NoirWallet" : "Simulated wallet"}>
             <span className={code}>{shorten(wallet.address)}</span>
           </FactRow>
         )}
@@ -110,7 +116,7 @@ const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
             aria-describedby="pay-hint"
             className={`${payAction} w-full disabled:bg-line disabled:text-mist disabled:opacity-100!`}
           >
-            Pay from shielded ZEC
+            {testnet ? "Fund with test USDT" : "Pay from shielded ZEC"}
           </button>
         )}
         <p id="pay-hint" role="status" className="mt-3 text-sm text-mist">

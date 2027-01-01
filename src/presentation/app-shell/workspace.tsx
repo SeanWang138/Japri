@@ -4,8 +4,11 @@ import { createContext, useContext } from "react";
 import type { StoreApi, UseBoundStore } from "zustand";
 import type { JapriGateway } from "@/application/japri-gateway";
 
+export type Network = "simulation" | "testnet";
+
 export type Workspace = {
   gateway: JapriGateway;
+  network: Network;
   paths: { send: string; recover: string; connect: string };
 };
 
@@ -16,6 +19,8 @@ const useWorkspace = () => {
   if (!workspace) throw new Error("This screen needs a workspace around it");
   return workspace;
 };
+
+export const useNetwork = () => useWorkspace().network;
 
 export const usePaths = () => useWorkspace().paths;
 
