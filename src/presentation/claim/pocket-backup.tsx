@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Pocket } from "@/application/japri-gateway";
 import { CopyAction } from "@/presentation/app-shell/copy-action";
 import { downloadJson } from "@/presentation/app-shell/download-json";
@@ -15,6 +15,7 @@ const isInAppBrowser = () => IN_APP_BROWSER.test(navigator.userAgent);
 
 export const PocketKeyActions = ({ pocket }: { pocket: Pocket }) => {
   const confirmBackup = useClaim((state) => state.confirmBackup);
+  const [shown, setShown] = useState(false);
   const inAppBrowser = useSyncExternalStore(subscribe, isInAppBrowser, () => false);
 
   const download = () => {
@@ -45,11 +46,11 @@ export const PocketKeyActions = ({ pocket }: { pocket: Pocket }) => {
           Download key file
         </button>
       </div>
-      <details className="mt-2 text-sm">
+      <details className="mt-2 text-sm" onToggle={(event) => setShown(event.currentTarget.open)}>
         <summary className="flex min-h-11 cursor-pointer items-center font-medium">
           Show key
         </summary>
-        <p className={`${code} pb-2 break-all select-all`}>{pocket.privateKey}</p>
+        {shown && <p className={`${code} pb-2 break-all select-all`}>{pocket.privateKey}</p>}
       </details>
     </>
   );
