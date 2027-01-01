@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import bloom from "@/presentation/garden/bloom.webp";
 import body from "@/presentation/garden/body.webp";
 import meadow from "@/presentation/garden/meadow.webp";
@@ -27,8 +28,20 @@ const Butterfly = ({ preload }: { preload: boolean }) => (
   </div>
 );
 
-export const Garden = ({ preload = false }: { preload?: boolean }) => (
-  <div aria-hidden data-intro data-motion="garden" className="garden">
+type GardenProps = {
+  preload?: boolean;
+  still?: boolean;
+  children?: ReactNode;
+};
+
+export const Garden = ({ preload = false, still = false, children }: GardenProps) => (
+  <div
+    aria-hidden
+    data-intro={still ? undefined : true}
+    data-motion={still ? undefined : "garden"}
+    className={`garden ${still ? "garden-still" : ""}`}
+  >
+    {children}
     <div data-garden="meadow" className="garden-meadow">
       <Image src={meadow} alt="" sizes="(min-width: 1400px) 105vw, 1500px" preload={preload} className="size-full" />
     </div>
