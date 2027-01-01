@@ -1,0 +1,53 @@
+import "server-only";
+import { createPublicClient, createWalletClient, http, isAddress, isHex, nonceManager } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { bscTestnet } from "viem/chains";
+import { createLimiter } from "./limiter.ts";
+import { createRelayer } from "./relayer.ts";
+
+const MINUTE = 60_000;
+const MAX_BODY_BYTES = 4_096;
+
+type Relayer = ReturnType<typeof createRelayer>;
+
+let cached: Relayer | null = null;
+
+export const getRelayer = (): Relayer | null => {
+  if (cached) return cached;
+  const factory = process.env.NEXT_PUBLIC_VAULT_FACTORY_ADDRESS;
+  const token = process.env.NEXT_PUBLIC_USDT_ADDRESS;
+  const key = process.env.RELAYER_PRIVATE_KEY;
+  if (process.env.NEXT_PUBLIC_CHAIN_ID !== String(bscTestnet.id)) return null;
+  if (!factory || !token || !isAddress(factory) || !isAddress(token)) return null;
+  if (!isHex(key) || key.length !== 66) return null;
+
+  const transport = http(process.env.NEXT_PUBLIC_BSC_RPC_URL);
+  cached = createRelayer({
+    deployment: { chainId: bscTestnet.id, factory, token },
+    reader: createPublicClient({ chain: bscTestnet, transport, pollingInterval: 1_000 }),
+    wallet: createWalletClient({
+      account: privateKeyToAccount(key, { nonceManager }),
+      chain: bscTestnet,
+      transport,
+    }),
+  });
+  return cached;
+};
+
+const perVisitor = createLimiter({ limit: 20, windowMs: MINUTE });
+const overall = createLimiter({ limit: 200, windowMs: MINUTE });
+
+export const withinLimits = (request: Request): boolean => {
+  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  return perVisitor(visitor) && overall("all");
+};
+
+export const readJson = async (request: Request): Promise<unknown> => {
+  const body = await request.text();
+  if (body.length > MAX_BODY_BYTES) return null;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+};
