@@ -15,10 +15,8 @@
     "test:browser": "node --env-file=.env.local --experimental-strip-types --test e2e/browser.ts"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
     "@noble/hashes": "2.5.1",
     "@noir-wallet/sdk": "2.2.1",
-    "@phosphor-icons/react": "^2.1.10",
     "gsap": "^3.15.1",
     "next": "16.5.3",
     "react": "19.3.1",

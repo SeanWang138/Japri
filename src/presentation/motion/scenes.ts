@@ -1,16 +1,19 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { MOTION_OK } from "@/presentation/motion/gsap";
 import { takeCharacters, typingBeats } from "@/presentation/motion/typing";
 
+const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 const NEVER = 2 ** 31 - 1;
 
 const registerWithoutFrameLoop = () => {
   const schedule = window.requestAnimationFrame;
   window.requestAnimationFrame = () => 0;
-  gsap.registerPlugin(ScrollTrigger, SplitText);
-  window.requestAnimationFrame = schedule;
+  try {
+    gsap.registerPlugin(ScrollTrigger, SplitText);
+  } finally {
+    window.requestAnimationFrame = schedule;
+  }
   ScrollTrigger.config({ syncInterval: NEVER });
 };
 
