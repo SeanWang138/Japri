@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://japri-bnb.vercel.app"><img src="https://img.shields.io/badge/Live_app-3259D6?style=flat-square" alt="Live app" /></a>
   <a href="https://japri-bnb.vercel.app/demo"><img src="https://img.shields.io/badge/Demo-no_wallet_needed-0A0F24?style=flat-square" alt="Demo, no wallet needed" /></a>
+  <a href="https://japri-bnb.vercel.app/docs"><img src="https://img.shields.io/badge/Docs-22_pages-3259D6?style=flat-square" alt="Docs, 22 pages" /></a>
   <a href="https://testnet.bscscan.com/address/0xA51103F39d9772B858C7e80C8dD24B67fACf05Bc"><img src="https://img.shields.io/badge/BNB_Chain-testnet-F0B90B?style=flat-square" alt="BNB Chain testnet" /></a>
 </p>
 
@@ -26,7 +27,8 @@
   <a href="#how-it-works">How it works</a> ·
   <a href="#who-sees-what">Privacy</a> ·
   <a href="#evidence">Evidence</a> ·
-  <a href="#run-it-yourself">Setup</a>
+  <a href="#run-it-yourself">Setup</a> ·
+  <a href="https://japri-bnb.vercel.app/docs">Docs</a>
 </p>
 
 <p align="center">
