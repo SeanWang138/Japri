@@ -176,7 +176,7 @@ What this does not hide:
 | Recovery from a wallet signature or a backup file | Works on BNB testnet |
 | ZEC and USDT in the app | Valueless test tokens, at a fixed rate of 1 ZEC = 1,000 USDT |
 | NoirWallet | Connect, pay, scan and take back were done by hand with the real extension. Automated tests use a stand-in |
-| Real ZEC through NEAR Intents | Not built. It works on mainnet only, and only quotes were checked |
+| Real ZEC | Not built. The app uses a test token |
 | MCP server for agents | Simulated in the app. Not published |
 | Audit | None |
 
@@ -258,7 +258,7 @@ Built with Next.js 16, React 19, Tailwind CSS 4, GSAP, viem, OpenZeppelin and th
 
 ## Next
 
-- [ ] Pay with real shielded ZEC through NEAR Intents
+- [ ] Pay with real shielded ZEC
 - [ ] Publish the MCP server, so agents can claim for real
 - [ ] Scan for links without revealing that they belong together
 - [ ] Contract audit before any real money

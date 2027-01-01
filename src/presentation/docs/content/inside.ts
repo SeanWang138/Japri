@@ -156,7 +156,7 @@ export const safety: Section = {
           ["Audit", "None"],
         ),
         h2("Why not real ZEC yet?"),
-        p("The swap from ZEC to USDT would use NEAR Intents, which only runs on mainnets. Testnet uses a token that copies the flow, so the rest can be tested without risk."),
+        p("Real ZEC needs a swap to USDT that only works on mainnets, and it is not built yet. Testnet uses a token that copies the flow, so the rest can be tested without risk."),
       ],
     },
   ],
