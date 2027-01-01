@@ -22,6 +22,7 @@
 </p>
 
 <p align="center">
+  <a href="#watch-it">Watch it</a> ·
   <a href="#see-it-work">See it work</a> ·
   <a href="#for-judges">For judges</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -37,6 +38,19 @@
 
 > [!WARNING]
 > **Testnet only, and the contracts are not audited.** The ZEC in the app is a valueless test token on BNB testnet, not real Zcash. Never send real funds.
+
+## Watch it
+
+<table>
+<tr>
+<td width="50%"><a href="https://youtu.be/D7JZNv_cMs4"><img src=".github/readme/video-demo.webp" alt="Watch the demo, 1 minute 59 seconds" width="100%" /></a></td>
+<td width="50%"><a href="https://youtu.be/YDwS--btBVI"><img src=".github/readme/video-pitch.webp" alt="Watch the pitch, 1 minute 53 seconds" width="100%" /></a></td>
+</tr>
+<tr>
+<td><b><a href="https://youtu.be/D7JZNv_cMs4">Demo</a></b>: pay, claim and take back on BNB testnet, signed in the real NoirWallet.</td>
+<td><b><a href="https://youtu.be/YDwS--btBVI">Pitch</a></b>: the problem, the idea and why ZEC belongs on BNB Chain.</td>
+</tr>
+</table>
 
 ## See it work
 
