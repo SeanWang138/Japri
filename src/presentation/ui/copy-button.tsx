@@ -22,7 +22,7 @@ export const CopyButton = ({ text }: { text: string }) => {
       type="button"
       onClick={copy}
       aria-live="polite"
-      className="min-h-9 px-3 rounded-lg bg-paper text-sm font-medium transition-colors hover:bg-line"
+      className="min-h-9 px-3 pixel-fill rounded-lg bg-paper text-sm font-medium transition-colors [--fill:var(--color-ink)] hover:text-white"
     >
       {labels[status]}
     </button>
