@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { REVOKE_FEE_CENTS, formatUsd } from "@/domain/handoff";
+import { REVOKE_FEE_CENTS, formatUsd, formatZec } from "@/domain/handoff";
 import {
   SWAP_MIN_CENTS,
   estimateRevokeCostCents,
@@ -17,6 +17,7 @@ import {
   primaryAction,
   quietAction,
 } from "@/presentation/app-shell/styles";
+import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { useNetwork } from "@/presentation/app-shell/workspace";
 import { Row } from "./row";
 import { useRecover } from "./use-recover";
@@ -33,6 +34,7 @@ type RevokeConfirmProps = {
 
 export const RevokeConfirm = ({ vault, swapCents, onConfirm, onCancel }: RevokeConfirmProps) => {
   const testnet = useNetwork() === "testnet";
+  const connected = useWallet((state) => state.wallet !== null);
 
   return (
     <div className={drawer}>
@@ -40,7 +42,9 @@ export const RevokeConfirm = ({ vault, swapCents, onConfirm, onCancel }: RevokeC
         <h4 className="text-lg">Revoke this link?</h4>
         <p className="mt-2 leading-relaxed text-mist">
           {testnet ? (
-            "The link stops working and the test USDT comes back to an address only you control. On mainnet it is swapped back to ZEC."
+            connected
+              ? "The link stops working and the balance is swapped back to test ZEC in your wallet."
+              : "The link stops working and the test USDT moves to an address only your backup opens. Connect your wallet first to get test ZEC instead."
           ) : (
             <>
               The link stops working and the balance is swapped back to your ZEC wallet. Sending and
@@ -56,7 +60,9 @@ export const RevokeConfirm = ({ vault, swapCents, onConfirm, onCancel }: RevokeC
           <Row label="Vault balance">{formatUsd(vault.balanceCents)}</Row>
           <Row label="Fee">-{formatUsd(REVOKE_FEE_CENTS)}</Row>
           <div className={`${divider} mt-1 pt-3`}>
-            <Row label={testnet ? "Comes back" : "Swapped to ZEC"}>{formatUsd(swapCents)}</Row>
+            <Row label={testnet ? "Comes back" : "Swapped to ZEC"}>
+              {testnet && connected ? `${formatZec(swapCents)} ZEC` : formatUsd(swapCents)}
+            </Row>
           </div>
         </dl>
         <div className={buttons}>

@@ -2,7 +2,7 @@ import { useNetwork } from "@/presentation/app-shell/workspace";
 
 const pace = {
   simulation: "On mainnet this takes roughly 5 to 8 minutes. This simulation is sped up.",
-  testnet: "Test USDT is on its way to your link, in a real testnet transaction.",
+  testnet: "Approve the payment in NoirWallet. Your test ZEC then turns into test USDT inside the link.",
 };
 
 export const FundingStep = () => (

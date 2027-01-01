@@ -12,6 +12,7 @@ import {
   quietAction,
   textAction,
 } from "@/presentation/app-shell/styles";
+import { TestBalance } from "@/presentation/app-shell/test-balance";
 import { useWallet } from "@/presentation/app-shell/use-wallet";
 import { useNetwork } from "@/presentation/app-shell/workspace";
 import { FactRow } from "@/presentation/create/fact-row";
@@ -65,11 +66,15 @@ const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
   const wallet = useWallet((state) => state.wallet);
   const { busy, backedUp, error, refreshQuote, pay } = useCreate();
   const testnet = useNetwork() === "testnet";
+  const balanceCents = useWallet((state) => state.balanceCents);
+  const short = testnet && balanceCents !== null && balanceCents < quote.fundCents;
   const secondsLeft = useSecondsUntil(quote.expiresAt);
   const expired = secondsLeft === 0;
   const hint = expired
     ? "This quote has expired. Get a new one to pay."
-    : backedUp
+    : short
+      ? "Get more test ZEC first. It is free."
+      : backedUp
       ? "Backup saved. Keep it somewhere private."
       : "Download or copy the backup first to turn this on.";
 
@@ -85,13 +90,9 @@ const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
         >
           {formatUsd(netCents)}
         </FactRow>
-        {quote.zecAmount === null ? (
-          <FactRow label="You pay on testnet">Nothing</FactRow>
-        ) : (
-          <FactRow label="You pay, at a simulated rate">
-            {quote.zecAmount} <Coin symbol="ZEC" />
-          </FactRow>
-        )}
+        <FactRow label={testnet ? "You send, at a fixed test rate" : "You send, at a simulated rate"}>
+          {quote.zecAmount} <Coin symbol="ZEC" />
+        </FactRow>
         <FactRow label="Quote valid for">{expired ? "Expired" : `${secondsLeft}s`}</FactRow>
         {wallet && (
           <FactRow label={testnet ? "NoirWallet" : "Simulated wallet"}>
@@ -99,6 +100,7 @@ const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
           </FactRow>
         )}
       </dl>
+      <TestBalance neededCents={quote.fundCents} />
       <div>
         {expired ? (
           <button
@@ -114,11 +116,11 @@ const Payment = ({ quote, netCents }: { quote: Quote; netCents: number }) => {
           <button
             type="button"
             onClick={pay}
-            disabled={!backedUp || busy !== null}
+            disabled={!backedUp || busy !== null || short}
             aria-describedby="pay-hint"
             className={`${payAction} w-full disabled:bg-line disabled:text-mist disabled:opacity-100!`}
           >
-            {testnet ? "Fund with test USDT" : "Pay from shielded ZEC"}
+            {testnet ? "Pay with test ZEC" : "Pay from shielded ZEC"}
           </button>
         )}
         <p id="pay-hint" role="status" className="mt-3 text-sm text-mist">

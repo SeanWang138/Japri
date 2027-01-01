@@ -36,8 +36,11 @@ const describe = (vault: Vault, expired: boolean): string => {
     case "swept":
       return "The remaining balance was sent to your 0x address.";
     case "returned":
-      if (vault.revoke?.receiver === "testnet") {
-        return "The test USDT is back at an address only you control. On mainnet it returns as ZEC.";
+      if (vault.revoke?.receiver === "test-zec") {
+        return "It is back in your wallet as test ZEC.";
+      }
+      if (vault.revoke?.receiver === "test-usdt") {
+        return "The test USDT is back at an address only your backup opens. Connect a wallet first to get ZEC instead.";
       }
       return vault.revoke?.receiver === "transparent"
         ? "The ZEC landed in a public address, where anyone can see the balance. Shield it to make it private again."

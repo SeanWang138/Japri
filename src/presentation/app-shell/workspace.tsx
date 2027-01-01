@@ -9,7 +9,7 @@ export type Network = "simulation" | "testnet";
 export type Workspace = {
   gateway: JapriGateway;
   network: Network;
-  paths: { send: string; recover: string; connect: string; faucet?: string };
+  paths: { send: string; recover: string; connect: string };
 };
 
 export const WorkspaceContext = createContext<Workspace | null>(null);

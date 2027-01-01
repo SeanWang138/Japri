@@ -15,9 +15,17 @@ const load = () =>
       throw problem;
     }));
 
+const required = <Method,>(method: Method | undefined): Method => {
+  if (!method) throw new Error("The testnet gateway is missing a method");
+  return method;
+};
+
 const gateway: JapriGateway = {
   connectWallet: async () => (await load()).connectWallet(),
   disconnectWallet: async () => (await load()).disconnectWallet(),
+  linkEvmAddress: async () => required((await load()).linkEvmAddress)(),
+  zecBalance: async (address) => required((await load()).zecBalance)(address),
+  getTestZec: async (address) => required((await load()).getTestZec)(address),
   quote: async (netCents) => (await load()).quote(netCents),
   prepareVault: async (request) => (await load()).prepareVault(request),
   fundVault: async (address, onStage) => (await load()).fundVault(address, onStage),
@@ -34,7 +42,7 @@ const gateway: JapriGateway = {
 const live: Workspace = {
   gateway,
   network: "testnet",
-  paths: { send: "/app", recover: "/recover", connect: "/mcp", faucet: "/faucet" },
+  paths: { send: "/app", recover: "/recover", connect: "/mcp" },
 };
 
 export const LiveWorkspace = ({ children }: { children: ReactNode }) => {

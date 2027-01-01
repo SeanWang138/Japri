@@ -1,24 +1,21 @@
 import type { FormEvent } from "react";
 import {
   formatUsd,
-  fundingCents,
   GAS_CENTS,
-  parseUsd,
   revocableCents,
   type Handoff,
 } from "@/domain/handoff";
 import { Appear } from "@/presentation/motion/appear";
 import { textField } from "@/presentation/simulator/fields";
 import { useHandoff } from "@/presentation/simulator/use-handoff";
+import { AmountField } from "@/presentation/ui/amount-field";
 import { primaryButton, quietButton } from "@/presentation/ui/button";
-import { Coin } from "@/presentation/ui/coin";
 
-const presets = ["5", "10", "25"];
+const presets = [500, 1000, 2500];
 
 const DraftForm = () => {
   const { stage, draft, error, editDraft, fund } = useHandoff();
   const funding = stage === "funding";
-  const netCents = parseUsd(draft.amount);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -28,33 +25,12 @@ const DraftForm = () => {
   return (
     <form onSubmit={submit} noValidate>
       <fieldset disabled={funding} className="space-y-6">
-        <div>
-          <label htmlFor="amount" className="text-sm text-mist">
-            They get, in <Coin symbol="USDT" />
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              id="amount"
-              inputMode="decimal"
-              autoComplete="off"
-              value={draft.amount}
-              onChange={(event) => editDraft({ amount: event.target.value })}
-              aria-describedby="draft-error"
-              className={`${textField} h-14! min-w-0 flex-1 text-2xl!`}
-            />
-            {presets.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                aria-pressed={draft.amount === preset}
-                onClick={() => editDraft({ amount: preset })}
-                className="h-14 min-w-12 pixel-fill rounded-lg border border-line bg-paper transition-colors [--fill:var(--color-ink)] not-disabled:hover:text-white aria-pressed:border-ink"
-              >
-                ${preset}
-              </button>
-            ))}
-          </div>
-        </div>
+        <AmountField
+          draft={draft}
+          presets={presets}
+          error={null}
+          onChange={editDraft}
+        />
 
         <div>
           <label className="flex min-h-11 items-center gap-3">
@@ -91,12 +67,6 @@ const DraftForm = () => {
           <div className="flex justify-between gap-4">
             <dt className="text-mist">Gas included</dt>
             <dd className="tabular-nums">{formatUsd(GAS_CENTS)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-mist">You pay, in <Coin symbol="ZEC" /></dt>
-            <dd className="tabular-nums">
-              {netCents === null ? "$0.00" : formatUsd(fundingCents(netCents))}
-            </dd>
           </div>
         </dl>
 

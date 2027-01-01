@@ -8,12 +8,11 @@ import { usePaths } from "@/presentation/app-shell/workspace";
 
 export const DeskHeader = () => {
   const pathname = usePathname();
-  const { send, recover, connect, faucet } = usePaths();
+  const { send, recover, connect } = usePaths();
   const destinations = [
     { href: send, label: "Send" },
     { href: recover, label: "Recover" },
     { href: connect, label: "Connect AI" },
-    ...(faucet ? [{ href: faucet, label: "Faucet" }] : []),
   ];
 
   return (

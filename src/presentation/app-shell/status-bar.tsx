@@ -5,7 +5,7 @@ import { useNetwork } from "@/presentation/app-shell/workspace";
 
 const notices = {
   simulation: "Simulation. Never send real funds to an address shown here.",
-  testnet: "BNB testnet. Test USDT has no value. Never send real funds here.",
+  testnet: "BNB testnet. Test ZEC and USDT have no value. Never send real funds here.",
 };
 
 const facts = [
