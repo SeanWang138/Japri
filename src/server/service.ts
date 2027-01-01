@@ -1,11 +1,16 @@
 import "server-only";
-import { createPublicClient, createWalletClient, http, isAddress, isHex } from "viem";
+import { createPublicClient, createWalletClient, fallback, http, isAddress, isHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { createLimiter } from "./limiter.ts";
 import { createRelayer } from "./relayer.ts";
 
 const MINUTE = 60_000;
+const GAS_PRICE = BigInt(1_000_000_000);
+const BACKUP_RPCS = [
+  "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+  "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+];
 const MAX_BODY_BYTES = 4_096;
 
 type Relayer = ReturnType<typeof createRelayer>;
@@ -23,8 +28,11 @@ export const getRelayer = (): Relayer | null => {
   if (!zec || !isAddress(zec)) return null;
   if (!isHex(key) || key.length !== 66) return null;
 
-  const transport = http(process.env.NEXT_PUBLIC_BSC_RPC_URL);
+  const transport = fallback(
+    [process.env.NEXT_PUBLIC_BSC_RPC_URL, ...BACKUP_RPCS].map((url) => http(url, { timeout: 8_000 })),
+  );
   cached = createRelayer({
+    gasPrice: GAS_PRICE,
     deployment: { chainId: bscTestnet.id, factory, token, zec },
     reader: createPublicClient({ chain: bscTestnet, transport, pollingInterval: 1_000 }),
     wallet: createWalletClient({

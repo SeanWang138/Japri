@@ -283,3 +283,23 @@ test("a transaction that fails to send does not block the ones after it", async 
   await Promise.all(recipients.map(flaky.giveTestZec));
   for (const recipient of recipients) assert.equal(await zecOf(recipient), toZats(5000));
 });
+
+test("a full transaction pool is retried, a lost answer is not", async () => {
+  const answering = (problems: string[]) =>
+    createRelayer({
+      deployment,
+      reader,
+      wallet: {
+        ...wallet,
+        writeContract: ((request: Parameters<typeof wallet.writeContract>[0]) => {
+          const problem = problems.shift();
+          if (problem) throw new Error(problem);
+          return wallet.writeContract(request);
+        }) as typeof wallet.writeContract,
+      },
+    });
+  const lucky = newcomer();
+  await answering(["txpool is full", "txpool is full"]).giveTestZec(lucky);
+  assert.equal(await zecOf(lucky), toZats(5000));
+  await assert.rejects(answering(["The request timed out."]).giveTestZec(newcomer()));
+});

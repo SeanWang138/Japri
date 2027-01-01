@@ -28,6 +28,7 @@ type RelayerOptions = {
   deployment: Deployment;
   reader: PublicClient;
   wallet: WalletClient<Transport, Chain, Account>;
+  gasPrice?: bigint;
 };
 
 type SendableRequest = Parameters<
@@ -43,6 +44,14 @@ const reverts: Record<string, RelayFailure> = {
   ERC20InsufficientBalance: "not-enough-zec",
 };
 
+const SEND_TRIES = 5;
+const SEND_WAIT_MS = 400;
+const REFUSED = /txpool is full|nonce too low|underpriced|too many requests|rate limit/i;
+
+const neverSent = (problem: unknown): boolean =>
+  problem instanceof Error &&
+  REFUSED.test(`${problem.message} ${"details" in problem ? problem.details : ""}`);
+
 const explain = (problem: unknown): RelayFailure => {
   const revert =
     problem instanceof BaseError &&
@@ -52,7 +61,7 @@ const explain = (problem: unknown): RelayFailure => {
     : "unavailable";
 };
 
-export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) => {
+export const createRelayer = ({ deployment, reader, wallet, gasPrice }: RelayerOptions) => {
   const { factory, token, zec } = deployment;
   const pending = new Set<string>();
 
@@ -67,14 +76,21 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
 
   const submit = (request: SendableRequest): Promise<Hex> => {
     const sent = queue.then(async () => {
-      const counted = await reader.getTransactionCount({
-        address: wallet.account.address,
-        blockTag: "pending",
-      });
-      const nonce = Math.max(counted, nextNonce);
-      const txHash = await wallet.writeContract({ ...request, nonce } as SendableRequest);
-      nextNonce = nonce + 1;
-      return txHash;
+      for (let attempt = 1; ; attempt++) {
+        const counted = await reader.getTransactionCount({
+          address: wallet.account.address,
+          blockTag: "pending",
+        });
+        const nonce = Math.max(counted, nextNonce);
+        try {
+          const txHash = await wallet.writeContract({ ...request, nonce, gasPrice } as SendableRequest);
+          nextNonce = nonce + 1;
+          return txHash;
+        } catch (problem) {
+          if (attempt === SEND_TRIES || !neverSent(problem)) throw problem;
+          await new Promise((resolve) => setTimeout(resolve, SEND_WAIT_MS * attempt));
+        }
+      }
     });
     queue = sent.catch(() => undefined);
     return sent;
@@ -205,6 +221,7 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
     },
 
     giveTestZec: async (recipient: Hex) => {
+      const before = zatsToCents(await zecOf(recipient));
       const txHash = await submit({
         address: zec,
         abi: testZecAbi,
@@ -212,7 +229,7 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
         args: [recipient, toZats(TEST_ZEC_CENTS)],
       } as SendableRequest);
       if (!(await settle(txHash))) throw new Error("Minting failed");
-      return { txHash, balanceCents: zatsToCents(await zecOf(recipient)) };
+      return { txHash, balanceCents: before + TEST_ZEC_CENTS };
     },
   };
 };
