@@ -12,7 +12,8 @@
     "deploy:testnet": "set -a && . ./.env.local && set +a && forge script contracts/script/Deploy.s.sol --rpc-url bsc_testnet --broadcast",
     "test:e2e": "node --experimental-strip-types --test \"e2e/**/*.test.ts\"",
     "test:testnet": "node --env-file=.env.local --experimental-strip-types --test e2e/testnet.ts",
-    "test:browser": "node --env-file=.env.local --experimental-strip-types --test e2e/browser.ts"
+    "test:browser": "node --env-file=.env.local --experimental-strip-types --test e2e/browser.ts",
+    "deploy:test-zec": "set -a && . ./.env.local && set +a && forge script contracts/script/DeployTestZec.s.sol --rpc-url bsc_testnet --broadcast"
   },
   "dependencies": {
     "@noble/hashes": "2.5.1",
