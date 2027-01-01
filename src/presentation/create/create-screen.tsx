@@ -32,12 +32,14 @@ const fundingFlights = {
 };
 
 const Flight = () => {
-  const { step, busy, fundingStage } = useCreate();
+  const step = useCreate((state) => state.step);
+  const preparing = useCreate((state) => state.busy === "preparing");
+  const fundingStage = useCreate((state) => state.fundingStage);
   const sent = useSentLink();
 
   const flight = {
     amount:
-      busy === "preparing"
+      preparing
         ? { progress: 10, caption: "Back up, then pay" }
         : { progress: 0, caption: "Waiting for you to create a link" },
     backup: { progress: 10, caption: "Back up, then pay" },

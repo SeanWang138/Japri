@@ -25,7 +25,9 @@ import { Coin } from "@/presentation/ui/coin";
 const presets = ["5", "10", "25", "50"];
 
 const AmountField = () => {
-  const { draft, error, editDraft } = useCreate();
+  const amount = useCreate((state) => state.draft.amount);
+  const error = useCreate((state) => state.error);
+  const editDraft = useCreate((state) => state.editDraft);
   const invalid = error?.source === "amount";
 
   return (
@@ -39,7 +41,7 @@ const AmountField = () => {
           inputMode="decimal"
           autoComplete="off"
           maxLength={9}
-          value={draft.amount}
+          value={amount}
           onChange={(event) => editDraft({ amount: event.target.value.replace(",", ".") })}
           aria-invalid={invalid}
           aria-describedby="amount-hint"
@@ -50,7 +52,7 @@ const AmountField = () => {
             <button
               key={preset}
               type="button"
-              aria-pressed={parseUsd(draft.amount) === parseUsd(preset)}
+              aria-pressed={parseUsd(amount) === parseUsd(preset)}
               onClick={() => editDraft({ amount: preset })}
               className={`${chip} h-14 min-w-12 flex-1`}
             >
@@ -97,7 +99,10 @@ const Costs = () => {
 };
 
 export const AmountStep = () => {
-  const { busy, wallet, error, prepare } = useCreate();
+  const busy = useCreate((state) => state.busy);
+  const wallet = useCreate((state) => state.wallet);
+  const error = useCreate((state) => state.error);
+  const prepare = useCreate((state) => state.prepare);
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
