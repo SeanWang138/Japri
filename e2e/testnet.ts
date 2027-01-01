@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createPublicClient, http, type Address, type Hex } from "viem";
-import { generatePrivateKey } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi, tokenAbi } from "../src/protocol/abi.ts";
 import { cancelKey, claimKey } from "../src/protocol/keys.ts";
 import { CANCEL_FEE, GAS_BNB, type RelayRequest, type RelayResult } from "../src/protocol/relay.ts";
 import { signCancel, signClaim, signDelegation, signerOf } from "../src/protocol/sign.ts";
+import { fundingCents } from "../src/domain/handoff.ts";
+import { payMessage, toZats } from "../src/protocol/test-zec.ts";
 import { toTokenUnits, vaultAddress, type Deployment } from "../src/protocol/vault.ts";
 
 const site = process.env.SITE_URL ?? "http://localhost:3000";
@@ -14,6 +16,7 @@ const deployment: Deployment = {
   chainId: bscTestnet.id,
   factory: process.env.NEXT_PUBLIC_VAULT_FACTORY_ADDRESS as Address,
   token: process.env.NEXT_PUBLIC_USDT_ADDRESS as Address,
+  zec: process.env.NEXT_PUBLIC_TEST_ZEC_ADDRESS as Address,
 };
 const reader = createPublicClient({
   chain: bscTestnet,
@@ -54,10 +57,17 @@ const fundedLink = async (netCents: number, answer: string | null) => {
   const claim = await claimKey(secret, answer);
   const vault = vaultAddress(deployment, signerOf(cancel));
   const delegationSig = await signDelegation(deployment, cancel, signerOf(claim), terms);
-  const funding = await post("/api/testnet/fund", { vault, netCents });
-  assert.ok(funding.ok, JSON.stringify(funding));
-  console.log(`funded ${funding.txHash}`);
-  await until(() => usdt(vault), toTokenUnits(netCents + 40));
+  const owner = privateKeyToAccount(generatePrivateKey());
+  const gift = await post("/api/testnet/mint", { recipient: owner.address });
+  assert.ok(gift.ok, JSON.stringify(gift));
+  const deadline = soon();
+  const cents = fundingCents(netCents);
+  const message = payMessage(deployment, { vault, zats: toZats(cents), nonce: BigInt(0), deadline });
+  const signature = await owner.signMessage({ message });
+  const payment = await relay({ kind: "pay", owner: owner.address, vault, cents, deadline: Number(deadline), signature });
+  assert.ok(payment.ok, JSON.stringify(payment));
+  console.log(`paid ${payment.txHash}`);
+  await until(() => usdt(vault), toTokenUnits(cents));
 
   const claimWith = (key: Hex, recipient: Address) =>
     signClaim(deployment, key, {

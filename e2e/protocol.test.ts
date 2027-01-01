@@ -3,12 +3,14 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
 import { createPublicClient, createWalletClient, http, nonceManager, type Address, type Hex } from "viem";
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi, tokenAbi } from "../src/protocol/abi.ts";
 import { cancelKey, claimKey, masterSeed } from "../src/protocol/keys.ts";
-import { CANCEL_FEE, CLAIM_FEE, GAS_BNB } from "../src/protocol/relay.ts";
+import { fundingCents } from "../src/domain/handoff.ts";
+import { CANCEL_FEE, CLAIM_FEE, GAS_BNB, type PayRequest } from "../src/protocol/relay.ts";
 import { signCancel, signClaim, signDelegation, signerOf } from "../src/protocol/sign.ts";
+import { payMessage, signReturn, testZecAbi, toZats } from "../src/protocol/test-zec.ts";
 import { toTokenUnits, vaultAddress, type Deployment } from "../src/protocol/vault.ts";
 import { createRelayer } from "../src/server/relayer.ts";
 
@@ -18,7 +20,7 @@ const ANVIL_KEY: Hex = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d
 const transport = http(rpc);
 const reader = createPublicClient({ chain: bscTestnet, transport, pollingInterval: 50 });
 const wallet = createWalletClient({
-  account: privateKeyToAccount(ANVIL_KEY, { nonceManager }),
+  account: privateKeyToAccount(ANVIL_KEY),
   chain: bscTestnet,
   transport,
 });
@@ -31,6 +33,38 @@ let relayer: ReturnType<typeof createRelayer>;
 
 const usdt = (owner: Address) =>
   reader.readContract({ address: deployment.token, abi: tokenAbi, functionName: "balanceOf", args: [owner] });
+
+const banker = createWalletClient({
+  account: privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d", { nonceManager }),
+  chain: bscTestnet,
+  transport,
+});
+
+const fund = async (vault: Address, netCents: number) => {
+  const hash = await banker.writeContract({
+    address: deployment.token,
+    abi: tokenAbi,
+    functionName: "mint",
+    args: [vault, toTokenUnits(fundingCents(netCents))],
+  });
+  await reader.waitForTransactionReceipt({ hash });
+};
+
+const zecOf = (owner: Address) =>
+  reader.readContract({ address: deployment.zec, abi: testZecAbi, functionName: "balanceOf", args: [owner] });
+
+const payRequest = async (owner: PrivateKeyAccount, vault: Address, cents: number): Promise<PayRequest> => {
+  const nonce = await reader.readContract({
+    address: deployment.zec,
+    abi: testZecAbi,
+    functionName: "payNonces",
+    args: [owner.address],
+  });
+  const deadline = now() + BigInt(120);
+  const message = payMessage(deployment, { vault, zats: toZats(cents), nonce, deadline });
+  const signature = await owner.signMessage({ message });
+  return { kind: "pay", owner: owner.address, vault, cents, deadline: Number(deadline), signature };
+};
 
 const nonceOf = (vault: Address) =>
   reader.readContract({ address: deployment.factory, abi: factoryAbi, functionName: "nonces", args: [vault] });
@@ -65,17 +99,24 @@ before(async () => {
     if (await reader.getChainId().catch(() => null)) break;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  const { stdout } = await promisify(execFile)(
-    "forge",
-    ["script", "contracts/script/Deploy.s.sol", "--rpc-url", rpc, "--broadcast"],
-    { env: { ...process.env, DEPLOYER_PRIVATE_KEY: ANVIL_KEY, NEXT_PUBLIC_BSC_RPC_URL: rpc } },
-  );
-  const read = (name: string) => new RegExp(`${name}=(0x[0-9a-fA-F]{40})`).exec(stdout)?.[1] as Address;
-  deployment = {
-    chainId: 97,
-    factory: read("NEXT_PUBLIC_VAULT_FACTORY_ADDRESS"),
-    token: read("NEXT_PUBLIC_USDT_ADDRESS"),
+  const deploy = async (script: string, env: Record<string, string>, name: string) => {
+    const { stdout } = await promisify(execFile)(
+      "forge",
+      ["script", `contracts/script/${script}.s.sol`, "--rpc-url", rpc, "--broadcast"],
+      { env: { ...process.env, DEPLOYER_PRIVATE_KEY: ANVIL_KEY, NEXT_PUBLIC_BSC_RPC_URL: rpc, ...env } },
+    );
+    return (key: string) =>
+      new RegExp(`${key}=(0x[0-9a-fA-F]{40})`).exec(stdout)?.[1] as Address ?? assert.fail(name);
   };
+  const base = await deploy("Deploy", {}, "base contracts");
+  const factory = base("NEXT_PUBLIC_VAULT_FACTORY_ADDRESS");
+  const token = base("NEXT_PUBLIC_USDT_ADDRESS");
+  const extra = await deploy(
+    "DeployTestZec",
+    { NEXT_PUBLIC_VAULT_FACTORY_ADDRESS: factory, NEXT_PUBLIC_USDT_ADDRESS: token },
+    "test zec",
+  );
+  deployment = { chainId: 97, factory, token, zec: extra("NEXT_PUBLIC_TEST_ZEC_ADDRESS") };
   relayer = createRelayer({ deployment, reader, wallet });
 });
 
@@ -96,7 +137,7 @@ test("the browser predicts the same vault address as the contract", async () => 
 
 test("a wallet with no BNB claims net USDT and gas", async () => {
   const link = await openLink(1, null);
-  await relayer.fundTestVault(link.vault, 1000);
+  await fund(link.vault, 1000);
   const recipient = newcomer();
   assert.equal(await reader.getBalance({ address: recipient }), BigInt(0));
 
@@ -113,7 +154,7 @@ test("a wallet with no BNB claims net USDT and gas", async () => {
 
 test("a locked link opens only with the right answer", async () => {
   const link = await openLink(2, "Rex");
-  await relayer.fundTestVault(link.vault, 1000);
+  await fund(link.vault, 1000);
   const recipient = newcomer();
   const guess = await claimKey("secret-2", "max");
   assert.deepEqual(await relayer.relay(await claimRequest(link, recipient, guess)), {
@@ -125,7 +166,7 @@ test("a locked link opens only with the right answer", async () => {
 
 test("the sender revokes with nothing but the wallet signature, and the old claim dies", async () => {
   const link = await openLink(3, null);
-  await relayer.fundTestVault(link.vault, 500);
+  await fund(link.vault, 500);
   const stale = await claimRequest(link, newcomer());
 
   const restored = cancelKey(masterSeed(new Uint8Array(64).fill(9)), 3);
@@ -141,7 +182,7 @@ test("the sender revokes with nothing but the wallet signature, and the old clai
   assert.equal(await usdt(recipient), toTokenUnits(540) - CANCEL_FEE);
   assert.equal((await relayer.relay(stale)).ok, false);
 
-  await relayer.fundTestVault(link.vault, 500);
+  await fund(link.vault, 500);
   assert.deepEqual(await relayer.relay(stale), { ok: false, reason: "bad-signature" });
 });
 
@@ -159,7 +200,7 @@ test("the relayer spends no gas on unfunded, late or tampered requests", async (
   assert.equal(await reader.getBalance({ address: wallet.account.address }), spent);
   assert.equal(await reader.getTransactionCount({ address: wallet.account.address }), nonce);
 
-  await relayer.fundTestVault(link.vault, 1000);
+  await fund(link.vault, 1000);
   const before = await reader.getTransactionCount({ address: wallet.account.address });
   const stolen = { ...(await claimRequest(link, recipient)), recipient: newcomer() };
   assert.deepEqual(await relayer.relay(stolen), { ok: false, reason: "bad-signature" });
@@ -168,7 +209,7 @@ test("the relayer spends no gas on unfunded, late or tampered requests", async (
 
 test("two people racing for one link cannot both be paid", async () => {
   const link = await openLink(5, null);
-  await relayer.fundTestVault(link.vault, 1000);
+  await fund(link.vault, 1000);
   const first = newcomer();
   const second = newcomer();
   const results = await Promise.all([
@@ -181,8 +222,64 @@ test("two people racing for one link cannot both be paid", async () => {
 
 test("separate links settle side by side", async () => {
   const links = await Promise.all([6, 7, 8].map((index) => openLink(index, null)));
-  await Promise.all(links.map(({ vault }) => relayer.fundTestVault(vault, 1000)));
+  await Promise.all(links.map(({ vault }) => fund(vault, 1000)));
   const requests = await Promise.all(links.map((link) => claimRequest(link, newcomer())));
   const results = await Promise.all(requests.map(relayer.relay));
   assert.ok(results.every(({ ok }) => ok));
+});
+
+test("the message NoirWallet shows is exactly the one the contract checks", async () => {
+  const terms = { vault: newcomer(), zats: toZats(1040), nonce: BigInt(7), deadline: now() };
+  const onChain = await reader.readContract({
+    address: deployment.zec,
+    abi: testZecAbi,
+    functionName: "payMessage",
+    args: [terms.vault, terms.zats, terms.nonce, terms.deadline],
+  });
+  assert.equal(payMessage(deployment, terms), onChain);
+});
+
+test("test ZEC pays for a link and comes back as test ZEC", async () => {
+  const link = await openLink(20, null);
+  const owner = privateKeyToAccount(generatePrivateKey());
+  const poor = await relayer.relay(await payRequest(owner, link.vault, 1040));
+  assert.deepEqual(poor, { ok: false, reason: "not-enough-zec" });
+
+  assert.equal((await relayer.giveTestZec(owner.address)).balanceCents, 5000);
+  const payment = await payRequest(owner, link.vault, 1040);
+  assert.equal((await relayer.relay(payment)).ok, true);
+  assert.equal(await zecOf(owner.address), toZats(5000 - 1040));
+  assert.equal(await usdt(link.vault), toTokenUnits(1040));
+  assert.deepEqual(await relayer.relay(payment), { ok: false, reason: "bad-signature" });
+
+  const cancel = await signCancel(deployment, link.cancel, {
+    recipient: deployment.zec,
+    nonce: await nonceOf(link.vault),
+    deadline: now() + BigInt(120),
+  });
+  const back = await signReturn(deployment, link.cancel, cancel, owner.address);
+  assert.deepEqual(await relayer.relay({ ...back, payout: newcomer() }), { ok: false, reason: "bad-signature" });
+  assert.equal((await relayer.relay(back)).ok, true);
+  assert.equal(await zecOf(owner.address), toZats(5000 - 8));
+  assert.equal(await usdt(link.vault), BigInt(0));
+});
+
+test("a transaction that fails to send does not block the ones after it", async () => {
+  let refuse = true;
+  const flaky = createRelayer({
+    deployment,
+    reader,
+    wallet: {
+      ...wallet,
+      writeContract: ((request: Parameters<typeof wallet.writeContract>[0]) => {
+        if (!refuse) return wallet.writeContract(request);
+        refuse = false;
+        throw new Error("network");
+      }) as typeof wallet.writeContract,
+    },
+  });
+  await assert.rejects(flaky.giveTestZec(newcomer()));
+  const recipients = Array.from({ length: 5 }, newcomer);
+  await Promise.all(recipients.map(flaky.giveTestZec));
+  for (const recipient of recipients) assert.equal(await zecOf(recipient), toZats(5000));
 });

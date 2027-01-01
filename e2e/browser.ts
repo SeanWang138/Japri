@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, before, describe, test } from "node:test";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
-import { createPublicClient, http, type Address } from "viem";
-import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
+import { createPublicClient, http, type Address, type Hex } from "viem";
+import { generatePrivateKey, privateKeyToAccount, privateKeyToAddress } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { tokenAbi } from "../src/protocol/abi.ts";
 import { GAS_BNB } from "../src/protocol/relay.ts";
@@ -21,8 +21,25 @@ let browser: Browser;
 const walletSignature = () =>
   createHash("sha512").update(generatePrivateKey()).digest("base64");
 
-const installWallet = (context: BrowserContext, signature: string) =>
-  context.addInitScript((signed) => {
+const installWallet = async (context: BrowserContext, signature: string, evmKey: Hex) => {
+  const signer = privateKeyToAccount(evmKey);
+  await context.exposeFunction("signInWallet", (raw: Hex) => signer.signMessage({ message: { raw } }));
+  await context.addInitScript(([signed, account]) => {
+    let shared = false;
+    const ethereum = {
+      isNoirWallet: true,
+      on: () => undefined,
+      removeListener: () => undefined,
+      isConnected: () => true,
+      request: async ({ method, params }: { method: string; params?: string[] }) => {
+        if (method === "personal_sign") {
+          return (window as unknown as { signInWallet: (raw: string) => Promise<string> }).signInWallet(params?.[0] ?? "");
+        }
+        if (method === "eth_requestAccounts") shared = true;
+        if (method === "wallet_revokePermissions") shared = false;
+        return shared ? [account] : [];
+      },
+    };
     const accounts = { transparent: "t1JapriTestWallet", shielded: "u1japritestwallet000000", accounts: [] };
     const request = async ({ method }: { method: string }) => {
       if (method === "zcash_getAccounts") return null;
@@ -33,13 +50,14 @@ const installWallet = (context: BrowserContext, signature: string) =>
       throw new Error(`Unexpected wallet call: ${method}`);
     };
     Object.assign(window, {
-      noirwallet: { isNoirWallet: true, zcash: { request, on: () => undefined, disconnect: async () => undefined } },
+      noirwallet: { isNoirWallet: true, ethereum, zcash: { request, on: () => undefined, disconnect: async () => undefined } },
     });
-  }, signature);
+  }, [signature, signer.address]);
+};
 
-const openSite = async (signature?: string) => {
+const openSite = async (signature?: string, evmKey = generatePrivateKey()) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
-  if (signature) await installWallet(context, signature);
+  if (signature) await installWallet(context, signature, evmKey);
   const problems: string[] = [];
   context.on("weberror", (error) => problems.push(error.error().message));
   return { context, problems, page: await context.newPage() };
@@ -62,7 +80,9 @@ const createLink = async (page: Page, amount: string, lock?: { question: string;
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download recovery file" }).click({ timeout: 30_000 });
   const backup = await (await download).path();
-  await page.getByRole("button", { name: "Fund with test USDT" }).click();
+  await page.getByRole("button", { name: "Get test ZEC" }).click();
+  await page.getByText("You have 0.05 test ZEC").waitFor({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Pay with test ZEC" }).click();
   const link = await readLink(page);
   assert.ok(link.startsWith(`${site}/claim#`));
   return { link, backup };
@@ -106,16 +126,20 @@ describe("testnet in the browser", { concurrency: true }, () => {
 
   test("on a new device the wallet alone finds the link, takes it back, and the link dies", async () => {
     const signature = walletSignature();
-    const sender = await openSite(signature);
+    const evmKey = generatePrivateKey();
+    const sender = await openSite(signature, evmKey);
     const { link } = await createLink(sender.page, "5");
 
-    const fresh = await openSite(signature);
+    await sender.page.getByRole("button", { name: /0\.0446 test ZEC/ }).waitFor({ timeout: 15_000 });
+
+    const fresh = await openSite(signature, evmKey);
     await fresh.page.goto(`${site}/recover`);
     await fresh.page.getByRole("button", { name: "Scan with NoirWallet" }).click();
     await fresh.page.getByText("Nobody has claimed this link yet").waitFor({ timeout: 30_000 });
     await fresh.page.getByRole("button", { name: "Take it back" }).click();
     await fresh.page.getByRole("button", { name: "Confirm revoke" }).click();
-    await fresh.page.getByText("The test USDT is back").waitFor({ timeout: 45_000 });
+    await fresh.page.getByText("It is back in your wallet as test ZEC.").waitFor({ timeout: 45_000 });
+    await fresh.page.getByRole("button", { name: /0\.04992 test ZEC/ }).waitFor({ timeout: 15_000 });
 
     const receiver = await openSite();
     await receiver.page.goto(link);
@@ -139,7 +163,7 @@ describe("testnet in the browser", { concurrency: true }, () => {
     const download = sender.page.waitForEvent("download");
     await sender.page.getByRole("button", { name: "Download recovery file" }).click({ timeout: 30_000 });
     await download;
-    await sender.page.getByRole("button", { name: "Fund with test USDT" }).click();
+    await sender.page.getByRole("button", { name: "Pay with test ZEC" }).click();
     const second = await readLink(sender.page);
     assert.notEqual(second, first.link);
 
@@ -169,15 +193,18 @@ describe("testnet in the browser", { concurrency: true }, () => {
     assert.deepEqual(problems, []);
   });
 
-  test("the faucet sends test USDT to an address with no BNB", async () => {
+  test("the amount can be typed in ZEC or USDT and describes the same link", async () => {
     const { page, problems } = await openSite();
-    const recipient = privateKeyToAddress(generatePrivateKey());
-    await page.goto(`${site}/faucet`);
-    await page.getByLabel("Your 0x address").fill(recipient);
-    await page.getByRole("button", { name: "$50" }).click();
-    await page.getByRole("button", { name: "Mint test USDT" }).click();
-    await page.getByText("$50.00 in test USDT has arrived.").waitFor({ timeout: 45_000 });
-    assert.equal(await usdt(recipient), toTokenUnits(5000));
+    await page.goto(`${site}/app`);
+    const field = page.getByLabel("Amount", { exact: true });
+    await field.fill("0.0254");
+    await page.getByText("$25.00").first().waitFor();
+    await page.locator("label", { hasText: /^USDT$/ }).click();
+    assert.equal(await field.inputValue(), "25");
+    await field.fill("12.50");
+    await page.getByText("0.0129").first().waitFor();
+    await page.locator("label", { hasText: /^ZEC$/ }).click();
+    assert.equal(await field.inputValue(), "0.0129");
     assert.deepEqual(problems, []);
   });
 
