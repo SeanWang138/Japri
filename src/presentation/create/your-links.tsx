@@ -6,12 +6,14 @@ import { Panel } from "@/presentation/app-shell/boxes";
 import { Moment } from "@/presentation/app-shell/moment";
 import { divider, numeric, textAction, title } from "@/presentation/app-shell/styles";
 import { VaultStatusBadge } from "@/presentation/app-shell/vault-status";
+import { usePaths } from "@/presentation/app-shell/workspace";
 import { useCreate } from "@/presentation/create/use-create";
 
 const MAX_ROWS = 6;
 
 const LinkRow = ({ vault }: { vault: Vault }) => {
   const amount = formatUsd(vault.netCents);
+  const { recover } = usePaths();
 
   return (
     <li className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-1 py-2.5">
@@ -24,7 +26,7 @@ const LinkRow = ({ vault }: { vault: Vault }) => {
         {vault.question && <span className="text-mist">, locked</span>}
       </span>
       {vault.status === "active" && (
-        <Link href="/recover" className={textAction}>
+        <Link href={recover} className={textAction}>
           Take back
           <span className="sr-only">the {amount} link</span>
         </Link>
@@ -33,8 +35,10 @@ const LinkRow = ({ vault }: { vault: Vault }) => {
   );
 };
 
-const LinkList = ({ links }: { links: Vault[] }) =>
-  links.length === 0 ? (
+const LinkList = ({ links }: { links: Vault[] }) => {
+  const { recover } = usePaths();
+
+  return links.length === 0 ? (
     <p className="mt-4 text-mist">Links you send from this browser show up here.</p>
   ) : (
     <>
@@ -44,12 +48,13 @@ const LinkList = ({ links }: { links: Vault[] }) =>
         ))}
       </ul>
       {links.length > MAX_ROWS && (
-        <Link href="/recover" className={`${textAction} mt-2`}>
+        <Link href={recover} className={`${textAction} mt-2`}>
           See all in Recover
         </Link>
       )}
     </>
   );
+};
 
 export const YourLinks = () => {
   const links = useCreate((state) => state.links);

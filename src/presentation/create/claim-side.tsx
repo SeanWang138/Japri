@@ -10,6 +10,7 @@ import { formatUsd, type Receiver } from "@/domain/handoff";
 import { DEFAULT_EXPIRY_HOURS } from "@/domain/vault";
 import { CopyAction } from "@/presentation/app-shell/copy-action";
 import { label, quietAction, textAction, title } from "@/presentation/app-shell/styles";
+import { usePaths } from "@/presentation/app-shell/workspace";
 import { useCreate, useSentLink } from "@/presentation/create/use-create";
 import { LinkMessage } from "@/presentation/ui/link-message";
 import { Segmented } from "@/presentation/ui/segmented";
@@ -58,21 +59,26 @@ const PersonActions = ({ link, netCents }: { link: string; netCents: number }) =
   );
 };
 
-const AgentActions = ({ link }: { link: string }) => (
-  <div>
-    <CopyAction
-      text={`Claim this and set up your wallet: ${link}`}
-      label="Copy for your agent"
-      className={`${quietAction} w-full`}
-    />
-    <Link href="/mcp" className={`${textAction} mt-2`}>
-      Connect an AI agent
-    </Link>
-  </div>
-);
+const AgentActions = ({ link }: { link: string }) => {
+  const { connect } = usePaths();
+
+  return (
+    <div>
+      <CopyAction
+        text={`Claim this and set up your wallet: ${link}`}
+        label="Copy for your agent"
+        className={`${quietAction} w-full`}
+      />
+      <Link href={connect} className={`${textAction} mt-2`}>
+        Connect an AI agent
+      </Link>
+    </div>
+  );
+};
 
 const LinkHandoff = ({ prepared, receiver }: { prepared: PreparedVault; receiver: Receiver }) => {
   const { link, vault } = prepared;
+  const { recover } = usePaths();
 
   return (
     <div className="rise-in space-y-6">
@@ -85,7 +91,7 @@ const LinkHandoff = ({ prepared, receiver }: { prepared: PreparedVault; receiver
       <p className="leading-relaxed text-mist">
         Anyone with the link{vault.question && " and the answer"} can claim it for{" "}
         {DEFAULT_EXPIRY_HOURS} hours, unless you take it back first in{" "}
-        <Link href="/recover" className="text-ink underline underline-offset-4">
+        <Link href={recover} className="text-ink underline underline-offset-4">
           Recover
         </Link>
         .

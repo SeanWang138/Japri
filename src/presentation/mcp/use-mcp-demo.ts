@@ -1,4 +1,4 @@
 import { createMcpDemoStore } from "@/application/mcp-demo-store";
-import { japriGateway } from "@/infrastructure/japri-gateway";
+import { bindStore } from "@/presentation/app-shell/workspace";
 
-export const useMcpDemo = createMcpDemoStore(japriGateway);
+export const useMcpDemo = bindStore(createMcpDemoStore);

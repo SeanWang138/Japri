@@ -27,7 +27,7 @@ type RecoverState = {
 type RecoverActions = {
   scan: () => Promise<void>;
   loadSamples: () => Promise<void>;
-  importBackup: (backup: Pick<Blob, "size" | "text">) => Promise<void>;
+  importBackup: (backup: Pick<Blob, "size" | "text">) => Promise<boolean>;
   revoke: (address: string) => Promise<void>;
   shield: (address: string) => Promise<void>;
   sweep: (address: string, recipient: string) => Promise<void>;
@@ -119,22 +119,24 @@ export const createRecoverStore = (gateway: JapriGateway) =>
       },
 
       importBackup: async (backup) => {
-        if (get().importing) return;
+        if (get().importing) return false;
         if (backup.size > MAX_BACKUP_BYTES) {
-          return set({
+          set({
             importNotice: null,
             importError: "That backup is over 100 KB. Use the one you saved from Japri.",
           });
+          return false;
         }
 
         set({ importing: true, importError: null, importNotice: null });
         try {
           const recovery = parseRecoveryFile(await backup.text());
           if (!recovery) {
-            return set({
+            set({
               importing: false,
               importError: "That is not a Japri recovery backup. Check it and try again.",
             });
+            return false;
           }
           const count = get().vaults.length;
           await refresh(async () => [await gateway.importRecovery(recovery)]);
@@ -146,11 +148,13 @@ export const createRecoverStore = (gateway: JapriGateway) =>
                 ? `The ${amount} link is in your list.`
                 : `The ${amount} link was already listed. Its status is up to date.`,
           }));
+          return true;
         } catch {
           set({
             importing: false,
             importError: "The backup could not be restored. Add it again to retry.",
           });
+          return false;
         }
       },
 

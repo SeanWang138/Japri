@@ -1,4 +1,4 @@
 import { createRecoverStore } from "@/application/recover-store";
-import { japriGateway } from "@/infrastructure/japri-gateway";
+import { bindStore } from "@/presentation/app-shell/workspace";
 
-export const useRecover = createRecoverStore(japriGateway);
+export const useRecover = bindStore(createRecoverStore);

@@ -1,7 +1,7 @@
 import { createCreateStore } from "@/application/create-store";
-import { japriGateway } from "@/infrastructure/japri-gateway";
+import { bindStore } from "@/presentation/app-shell/workspace";
 
-export const useCreate = createCreateStore(japriGateway);
+export const useCreate = bindStore(createCreateStore);
 
 export const useSentLink = () =>
   useCreate(({ prepared, links }) => {

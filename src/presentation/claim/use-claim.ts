@@ -1,4 +1,4 @@
 import { createClaimStore } from "@/application/claim-store";
-import { japriGateway } from "@/infrastructure/japri-gateway";
+import { bindStore } from "@/presentation/app-shell/workspace";
 
-export const useClaim = createClaimStore(japriGateway);
+export const useClaim = bindStore(createClaimStore);

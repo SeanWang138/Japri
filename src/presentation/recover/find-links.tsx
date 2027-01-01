@@ -93,8 +93,7 @@ export const BackupImport = () => {
   const submitPasted = async (event: FormEvent) => {
     event.preventDefault();
     setSource("paste");
-    await importBackup(new Blob([pasted]));
-    if (!useRecover.getState().importError) setPasted("");
+    if (await importBackup(new Blob([pasted]))) setPasted("");
   };
 
   return (

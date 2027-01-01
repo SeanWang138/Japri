@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePaths } from "@/presentation/app-shell/workspace";
 import { BrandTile, Wordmark } from "@/presentation/ui/brand";
-
-const destinations = [
-  { href: "/app", label: "Send" },
-  { href: "/recover", label: "Recover" },
-  { href: "/mcp", label: "Connect AI" },
-];
 
 export const DeskHeader = () => {
   const pathname = usePathname();
+  const { send, recover, connect } = usePaths();
+  const destinations = [
+    { href: send, label: "Send" },
+    { href: recover, label: "Recover" },
+    { href: connect, label: "Connect AI" },
+  ];
 
   return (
     <header className="flex flex-wrap items-center gap-x-12 px-4 pt-3 md:px-6">
