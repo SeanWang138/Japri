@@ -11,6 +11,7 @@ import { Appear } from "@/presentation/motion/appear";
 import { textField } from "@/presentation/simulator/fields";
 import { useHandoff } from "@/presentation/simulator/use-handoff";
 import { primaryButton, quietButton } from "@/presentation/ui/button";
+import { Coin } from "@/presentation/ui/coin";
 
 const presets = ["5", "10", "25"];
 
@@ -29,7 +30,7 @@ const DraftForm = () => {
       <fieldset disabled={funding} className="space-y-6">
         <div>
           <label htmlFor="amount" className="text-sm text-mist">
-            They get, in USDT
+            They get, in <Coin symbol="USDT" />
           </label>
           <div className="mt-2 flex items-center gap-2">
             <input
@@ -47,7 +48,7 @@ const DraftForm = () => {
                 type="button"
                 aria-pressed={draft.amount === preset}
                 onClick={() => editDraft({ amount: preset })}
-                className="h-14 min-w-12 rounded-lg border border-line bg-paper transition-colors hover:border-mist aria-pressed:border-ink"
+                className="h-14 min-w-12 pixel-fill rounded-lg border border-line bg-paper transition-colors [--fill:var(--color-ink)] not-disabled:hover:text-white aria-pressed:border-ink"
               >
                 ${preset}
               </button>
@@ -92,7 +93,7 @@ const DraftForm = () => {
             <dd className="tabular-nums">{formatUsd(GAS_CENTS)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-mist">You pay, in ZEC</dt>
+            <dt className="text-mist">You pay, in <Coin symbol="ZEC" /></dt>
             <dd className="tabular-nums">
               {netCents === null ? "$0.00" : formatUsd(fundingCents(netCents))}
             </dd>
