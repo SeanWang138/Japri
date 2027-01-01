@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import type { JapriGateway, ZecWallet } from "@/application/japri-gateway";
 
+const CHANGE_TRIES = 8;
+const CHANGE_WAIT_MS = 1_000;
+
 type WalletState = {
   wallet: ZecWallet | null;
   connecting: boolean;
@@ -14,12 +17,13 @@ type WalletActions = {
   connect: () => Promise<ZecWallet>;
   disconnect: () => Promise<void>;
   linkEvm: () => Promise<void>;
-  refreshBalance: () => Promise<void>;
+  refreshBalance: (awaitChange?: boolean) => Promise<void>;
   topUp: () => Promise<void>;
 };
 
 const createWalletStore = (gateway: JapriGateway) => {
   let pending: Promise<ZecWallet> | null = null;
+  let latestRead = 0;
 
   return create<WalletState & WalletActions>()((set, get) => ({
     wallet: null,
@@ -66,11 +70,18 @@ const createWalletStore = (gateway: JapriGateway) => {
       }
     },
 
-    refreshBalance: async () => {
-      const { evmAddress } = get();
+    refreshBalance: async (awaitChange = false) => {
+      const { evmAddress, balanceCents: before } = get();
       if (!evmAddress || !gateway.zecBalance) return;
-      const balanceCents = await gateway.zecBalance(evmAddress).catch(() => null);
-      if (balanceCents !== null && get().evmAddress === evmAddress) set({ balanceCents });
+      const read = ++latestRead;
+      for (let attempt = 1; attempt <= CHANGE_TRIES; attempt++) {
+        const balanceCents = await gateway.zecBalance(evmAddress).catch(() => null);
+        if (read !== latestRead || get().evmAddress !== evmAddress) return;
+        const settled = !awaitChange || balanceCents !== before || attempt === CHANGE_TRIES;
+        if (balanceCents !== null && settled) return set({ balanceCents });
+        if (!awaitChange) return;
+        await new Promise((resolve) => setTimeout(resolve, CHANGE_WAIT_MS));
+      }
     },
 
     topUp: async () => {
@@ -79,6 +90,7 @@ const createWalletStore = (gateway: JapriGateway) => {
       set({ toppingUp: true });
       try {
         const balanceCents = await gateway.getTestZec(evmAddress);
+        latestRead++;
         if (get().evmAddress === evmAddress) set({ balanceCents });
       } finally {
         set({ toppingUp: false });

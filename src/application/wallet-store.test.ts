@@ -74,3 +74,32 @@ test("refusing the 0x address keeps the wallet connected", async () => {
   assert.equal(store.getState().wallet?.address, "u1");
   assert.equal(store.getState().linking, false);
 });
+
+test("a slow old balance never replaces the one that just arrived", async () => {
+  let answerSlowly: (cents: number) => void = () => undefined;
+  const store = walletStoreFor({
+    ...gatewayWith(async () => ({ address: "u1" })),
+    linkEvmAddress: async () => "0xabc",
+    zecBalance: () => new Promise<number>((resolve) => (answerSlowly = resolve)),
+    getTestZec: async () => 5000,
+  });
+  await store.getState().connect();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await store.getState().topUp();
+  answerSlowly(0);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(store.getState().balanceCents, 5000);
+});
+
+test("after a payment it waits for a server that has seen the change", async () => {
+  const answers = [5000, 5000, 3960];
+  const store = walletStoreFor({
+    ...gatewayWith(async () => ({ address: "u1" })),
+    linkEvmAddress: async () => "0xabc",
+    zecBalance: async () => answers.shift() ?? 3960,
+  });
+  await store.getState().connect();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await store.getState().refreshBalance(true);
+  assert.equal(store.getState().balanceCents, 3960);
+});

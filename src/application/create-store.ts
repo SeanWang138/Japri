@@ -126,7 +126,7 @@ export const createCreateStore = (gateway: JapriGateway) =>
           );
           if (get().prepared !== prepared) return;
           set({ step: "ready" });
-          void walletStoreFor(gateway).getState().refreshBalance();
+          void walletStoreFor(gateway).getState().refreshBalance(true);
           void get().loadLinks();
         } catch (problem) {
           if (get().prepared !== prepared) return;
