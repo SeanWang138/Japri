@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/presentation/motion/gsap";
-import { gardens, intro, navbar, reveals, story } from "@/presentation/motion/scenes";
+import { gardens, intro, marquee, navbar, reveals, story } from "@/presentation/motion/scenes";
 
 export const LandingMotion = ({ children }: { children: ReactNode }) => {
   const root = useRef<HTMLDivElement>(null);
@@ -17,6 +17,7 @@ export const LandingMotion = ({ children }: { children: ReactNode }) => {
         gardens();
         reveals();
       });
+      media.add(MOTION_OK, marquee);
       media.add(`${MOTION_OK} and (width >= 64rem)`, () => story(true));
       media.add(`${MOTION_OK} and (width < 64rem)`, () => story(false));
     },

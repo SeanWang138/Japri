@@ -15,6 +15,8 @@ const PARALLAX = 0.25;
 const TRAVEL = 0.6;
 const STORY = 3.9;
 const WORD_SHIFT = 25;
+const MARQUEE_LAP = 45;
+const MARQUEE_BOOST = 5;
 const TINT = "#7f9fff";
 
 type Waypoint = { x: number; y: number; scale: number; rotation: number };
@@ -269,6 +271,49 @@ export const gardens = () => {
       scrollTrigger: { trigger: garden, start: "top 60%" },
     });
   });
+};
+
+export const marquee = () => {
+  const strip = document.querySelector<HTMLElement>(part("marquee"));
+  if (!strip) return;
+
+  const loop = gsap.to(part("marquee-track"), {
+    xPercent: -50,
+    duration: MARQUEE_LAP,
+    ease: "none",
+    repeat: -1,
+  });
+  loop.totalTime(MARQUEE_LAP * 100);
+
+  let heading = 1;
+  const cruise = () =>
+    gsap.to(loop, { timeScale: heading, duration: 1.2, ease: "power2.out", overwrite: true });
+
+  ScrollTrigger.create({
+    trigger: strip,
+    start: "top bottom",
+    end: "bottom top",
+    onToggle: ({ isActive }) => loop.paused(!isActive),
+    onUpdate: ({ direction, getVelocity }) => {
+      heading = direction;
+      const boost = gsap.utils.clamp(0, MARQUEE_BOOST, Math.abs(getVelocity()) / 400);
+      gsap.to(loop, {
+        timeScale: heading * (1 + boost),
+        duration: 0.2,
+        overwrite: true,
+        onComplete: cruise,
+      });
+    },
+  });
+
+  const rest = () => gsap.to(loop, { timeScale: 0, duration: 0.5, overwrite: true });
+  strip.addEventListener("pointerenter", rest);
+  strip.addEventListener("pointerleave", cruise);
+
+  return () => {
+    strip.removeEventListener("pointerenter", rest);
+    strip.removeEventListener("pointerleave", cruise);
+  };
 };
 
 export const reveals = () => {

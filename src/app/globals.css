@@ -238,6 +238,19 @@
     display: none;
   }
 
+  .marquee-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem 3.5rem;
+    padding-inline: 1.75rem;
+  }
+
+  .marquee-duplicate {
+    display: none;
+  }
+
   .sheet {
     position: relative;
     z-index: 10;
@@ -294,6 +307,24 @@
     visibility: hidden;
     max-width: 30rem;
     text-align: left;
+  }
+
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+
+  .marquee-row {
+    display: flex;
+    min-width: 100vw;
+    flex-wrap: nowrap;
+    justify-content: space-around;
   }
 
   .story-anchor {
