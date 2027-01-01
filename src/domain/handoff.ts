@@ -78,6 +78,16 @@ export const draftNetCents = ({ amount, unit }: Pick<Draft, "amount" | "unit">):
   return paid === null ? null : paid - RELAYER_FEE_CENTS;
 };
 
+export type LiveQuote = { sendCents: number; getCents: number };
+
+export const quoteDraft = (draft: Pick<Draft, "amount" | "unit">): LiveQuote | null => {
+  const netCents = draftNetCents(draft);
+  if (netCents === null) return null;
+  const sendCents = fundingCents(netCents);
+  const typedNothing = draft.unit === "ZEC" ? sendCents === 0 : netCents === 0;
+  return typedNothing ? null : { sendCents, getCents: Math.max(0, netCents) };
+};
+
 export const amountIn = (unit: AmountUnit, netCents: number): string =>
   unit === "ZEC"
     ? formatZec(fundingCents(netCents))
@@ -97,11 +107,11 @@ export const reviewDraft = (draft: Draft): DraftResult => {
   if (netCents === null) {
     return { ok: false, message: `Enter an amount like ${zec ? "0.0104" : "10 or 12.50"}.` };
   }
-  if (netCents < MIN_NET_CENTS || netCents > MAX_NET_CENTS) {
-    return {
-      ok: false,
-      message: `Choose between ${describeLimit(draft.unit, MIN_NET_CENTS)} and ${describeLimit(draft.unit, MAX_NET_CENTS)}.`,
-    };
+  if (netCents < MIN_NET_CENTS) {
+    return { ok: false, message: `The least per link is ${describeLimit(draft.unit, MIN_NET_CENTS)}.` };
+  }
+  if (netCents > MAX_NET_CENTS) {
+    return { ok: false, message: `The most per link is ${describeLimit(draft.unit, MAX_NET_CENTS)}.` };
   }
   if (!draft.locked) return { ok: true, request: { netCents, challenge: null } };
 

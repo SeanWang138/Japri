@@ -7,6 +7,7 @@ import {
   fundingCents,
   parseUsd,
   parseZec,
+  quoteDraft,
   revocableCents,
   reviewDraft,
   unlocks,
@@ -45,6 +46,16 @@ test("reads ZEC without float drift and never rounds up", () => {
   assert.equal(formatZec(5000), "0.05");
   assert.equal(formatZec(100_000), "1");
   for (const bad of ["", ".", "abc", "-1", "0.123456789", "1e3"]) assert.equal(parseZec(bad), null);
+});
+
+test("quotes any typed amount, even outside the limits", () => {
+  assert.deepEqual(quoteDraft({ amount: "900", unit: "USDT" }), { sendCents: 90040, getCents: 90000 });
+  assert.deepEqual(quoteDraft({ amount: "0.9004", unit: "ZEC" }), { sendCents: 90040, getCents: 90000 });
+  assert.deepEqual(quoteDraft({ amount: "0.0001", unit: "ZEC" }), { sendCents: 10, getCents: 0 });
+  for (const amount of ["", "0", "0.00", "abc"]) {
+    assert.equal(quoteDraft({ amount, unit: "USDT" }), null);
+    assert.equal(quoteDraft({ amount, unit: "ZEC" }), null);
+  }
 });
 
 test("limits hold in ZEC too", () => {
