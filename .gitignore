@@ -43,3 +43,8 @@ next-env.d.ts
 
 # internal docs
 /src/prd/
+
+# foundry
+/contracts/out/
+/contracts/cache/
+/contracts/broadcast/
