@@ -60,6 +60,7 @@ const EmptyList = () => {
 
 export const RecoverScreen = () => {
   const vaults = useRecover((state) => state.vaults);
+  const scanned = useRecover((state) => state.checkedAt > 0);
   const wallet = useWallet((state) => state.wallet);
 
   return (
@@ -76,7 +77,7 @@ export const RecoverScreen = () => {
         </div>
       </Panel>
 
-      {(wallet || vaults.length > 0) && (
+      {((wallet && scanned) || vaults.length > 0) && (
         <Panel className="rise-in">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className={title}>Your links</h2>

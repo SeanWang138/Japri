@@ -21,6 +21,7 @@ export const WalletScan = () => {
   const error = useRecover((state) => state.lookupError);
   const wallet = useWallet((state) => state.wallet);
   const count = useRecover((state) => state.vaults.length);
+  const scanned = useRecover((state) => state.checkedAt > 0);
   const scan = useRecover((state) => state.scan);
   const simulated = useNetwork() === "simulation";
 
@@ -29,7 +30,7 @@ export const WalletScan = () => {
       ? "Connecting NoirWallet"
       : lookup === "scanning"
         ? "Scanning for links"
-        : wallet
+        : wallet && scanned
           ? "Scan again"
           : "Scan with NoirWallet";
 
@@ -59,7 +60,9 @@ export const WalletScan = () => {
           <>
             Connected to <span className={code}>{shorten(wallet.address)}</span>
             {simulated && " (simulated)"}.{" "}
-            {count} {count === 1 ? "link" : "links"} listed.
+            {scanned
+              ? `${count} ${count === 1 ? "link" : "links"} listed.`
+              : "Scan to find your links."}
           </>
         ) : (
           simulated ? "Simulated. No real wallet is opened." : "Opens NoirWallet to sign one message. It moves no money."
