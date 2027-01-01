@@ -8,6 +8,7 @@ const LogoRow = ({ duplicate = false }: { duplicate?: boolean }) => (
         <Image
           src={logo}
           alt={wordmark ? name : ""}
+          loading="eager"
           style={{ height, width: "auto" }}
           className={`max-w-none rounded-md ${tone === "ink" ? "brightness-0" : "grayscale"}`}
         />
@@ -18,9 +19,9 @@ const LogoRow = ({ duplicate = false }: { duplicate?: boolean }) => (
 );
 
 export const PartnerMarquee = () => (
-  <section aria-label="Hackathon sponsors" className="pt-16 md:pt-20">
+  <section aria-label="Hackathon track and technology" className="pt-16 md:pt-20">
     <p className="px-6 text-center text-mist text-balance">
-      Built on Zcash and BNB Chain, for the BNB Privacy Hackathon and its sponsors.
+      Built for the Shielded Labs × NoirWallet track of the BNB Privacy Hackathon.
     </p>
     <div data-motion="marquee" className="marquee mt-9">
       <div data-motion="marquee-track" className="marquee-track">
