@@ -12,15 +12,17 @@ import { factoryAbi, tokenAbi } from "../protocol/abi.ts";
 import {
   CANCEL_FEE,
   CLAIM_FEE,
-  FAUCET_LIMIT_CENTS,
+  TEST_ZEC_CENTS,
   GAS_BNB,
   MAX_DEADLINE_SECONDS,
+  type CancelRequest,
   type RelayFailure,
   type RelayRequest,
   type RelayResult,
+  type ReturnRequest,
 } from "../protocol/relay.ts";
-import { toCents, toTokenUnits, vaultAddress, type Deployment } from "../protocol/vault.ts";
-import { MAX_NET_CENTS, fundingCents } from "../domain/handoff.ts";
+import { testZecAbi, toZats, zatsToCents } from "../protocol/test-zec.ts";
+import { vaultAddress, type Deployment } from "../protocol/vault.ts";
 
 type RelayerOptions = {
   deployment: Deployment;
@@ -28,12 +30,17 @@ type RelayerOptions = {
   wallet: WalletClient<Transport, Chain, Account>;
 };
 
+type SendableRequest = Parameters<
+  WalletClient<Transport, Chain, Account>["writeContract"]
+>[0];
+
 const reverts: Record<string, RelayFailure> = {
   Expired: "expired",
   InvalidSignature: "bad-signature",
   InvalidRecipient: "bad-request",
   BelowMinimum: "not-funded",
   FeeExceedsBalance: "not-funded",
+  ERC20InsufficientBalance: "not-enough-zec",
 };
 
 const explain = (problem: unknown): RelayFailure => {
@@ -46,82 +53,137 @@ const explain = (problem: unknown): RelayFailure => {
 };
 
 export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) => {
-  const { factory, token } = deployment;
+  const { factory, token, zec } = deployment;
   const pending = new Set<string>();
 
   const balanceOf = (owner: Hex) =>
     reader.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [owner] });
 
-  const mint = async (recipient: Hex, cents: number): Promise<Hex> => {
-    const txHash = await wallet.writeContract({
-      address: token,
-      abi: tokenAbi,
-      functionName: "mint",
-      args: [recipient, toTokenUnits(cents)],
+  const zecOf = (owner: Hex) =>
+    reader.readContract({ address: zec, abi: testZecAbi, functionName: "balanceOf", args: [owner] });
+
+  let nextNonce = 0;
+  let queue: Promise<unknown> = Promise.resolve();
+
+  const submit = (request: SendableRequest): Promise<Hex> => {
+    const sent = queue.then(async () => {
+      const counted = await reader.getTransactionCount({
+        address: wallet.account.address,
+        blockTag: "pending",
+      });
+      const nonce = Math.max(counted, nextNonce);
+      const txHash = await wallet.writeContract({ ...request, nonce } as SendableRequest);
+      nextNonce = nonce + 1;
+      return txHash;
     });
-    const { status } = await reader.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
-    if (status !== "success") throw new Error("Minting failed");
-    return txHash;
+    queue = sent.catch(() => undefined);
+    return sent;
   };
 
-  const simulate = (request: RelayRequest) => {
-    const shared = {
-      address: factory,
-      abi: factoryAbi,
-      account: wallet.account,
-      chain: wallet.chain,
-    } as const;
-    const { cancelSigner, recipient } = request;
-    const deadline = BigInt(request.deadline);
-
-    if (request.kind === "cancel") {
-      return reader.simulateContract({
-        ...shared,
-        functionName: "deployAndCancel",
-        args: [
-          {
-            cancelSigner,
-            token,
-            isFallback: request.isFallback,
-            recipient,
-            exactUsdtFee: CANCEL_FEE,
-            deadline,
-          },
-          request.cancelSig,
-        ],
-      });
+  const settle = async (txHash: Hex): Promise<boolean> => {
+    try {
+      const { status } = await reader.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
+      return status === "success";
+    } catch (problem) {
+      nextNonce = 0;
+      throw problem;
     }
-    return reader.simulateContract({
-      ...shared,
-      functionName: "deployAndClaim",
-      value: GAS_BNB,
-      args: [
-        {
-          cancelSigner,
-          token,
-          claimSigner: request.claimSigner,
-          minClaimAmount: BigInt(request.minClaimAmount),
-          expiresAt: BigInt(request.expiresAt),
-          recipient,
-          exactUsdtFee: CLAIM_FEE,
-          exactBnbAmount: GAS_BNB,
-          deadline,
-        },
-        request.delegationSig,
-        request.claimSig,
-      ],
-    });
+  };
+
+  const cancelOf = (request: CancelRequest | ReturnRequest) => ({
+    cancelSigner: request.cancelSigner,
+    token,
+    isFallback: request.isFallback,
+    recipient: request.recipient,
+    exactUsdtFee: CANCEL_FEE,
+    deadline: BigInt(request.deadline),
+  });
+
+  const sender = { account: wallet.account, chain: wallet.chain } as const;
+  const onFactory = { ...sender, address: factory, abi: factoryAbi } as const;
+  const onZec = { ...sender, address: zec, abi: testZecAbi } as const;
+
+  const simulate = async (request: RelayRequest): Promise<SendableRequest> => {
+    switch (request.kind) {
+      case "pay":
+        return (
+          await reader.simulateContract({
+            ...onZec,
+            functionName: "pay",
+            args: [
+              request.owner,
+              request.vault,
+              toZats(request.cents),
+              BigInt(request.deadline),
+              request.signature,
+            ],
+          })
+        ).request as SendableRequest;
+      case "return":
+        return (
+          await reader.simulateContract({
+            ...onZec,
+            functionName: "returnToZec",
+            args: [cancelOf(request), request.cancelSig, request.payout, request.payoutSig],
+          })
+        ).request as SendableRequest;
+      case "cancel":
+        return (
+          await reader.simulateContract({
+            ...onFactory,
+            functionName: "deployAndCancel",
+            args: [cancelOf(request), request.cancelSig],
+          })
+        ).request as SendableRequest;
+      case "claim":
+        return (
+          await reader.simulateContract({
+            ...onFactory,
+            functionName: "deployAndClaim",
+            value: GAS_BNB,
+            args: [
+              {
+                cancelSigner: request.cancelSigner,
+                token,
+                claimSigner: request.claimSigner,
+                minClaimAmount: BigInt(request.minClaimAmount),
+                expiresAt: BigInt(request.expiresAt),
+                recipient: request.recipient,
+                exactUsdtFee: CLAIM_FEE,
+                exactBnbAmount: GAS_BNB,
+                deadline: BigInt(request.deadline),
+              },
+              request.delegationSig,
+              request.claimSig,
+            ],
+          })
+        ).request as SendableRequest;
+    }
+  };
+
+  const shortfall = async (request: RelayRequest, vault: Hex): Promise<RelayFailure | null> => {
+    if (request.kind === "pay") {
+      return (await zecOf(request.owner)) < toZats(request.cents) ? "not-enough-zec" : null;
+    }
+    const fee = request.kind === "claim" ? CLAIM_FEE : CANCEL_FEE;
+    return (await balanceOf(vault)) <= fee ? "not-funded" : null;
   };
 
   const send = async (request: RelayRequest, vault: Hex): Promise<RelayResult> => {
-    const fee = request.kind === "claim" ? CLAIM_FEE : CANCEL_FEE;
-    if ((await balanceOf(vault)) <= fee) return { ok: false, reason: "not-funded" };
-
-    const { request: transaction } = await simulate(request);
-    const txHash = await wallet.writeContract(transaction as Parameters<typeof wallet.writeContract>[0]);
-    const { status } = await reader.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 });
-    return status === "success" ? { ok: true, txHash } : { ok: false, reason: "unavailable" };
+    const missing = await shortfall(request, vault);
+    if (missing) return { ok: false, reason: missing };
+    const txHash = await submit(await simulate(request));
+    return (await settle(txHash)) ? { ok: true, txHash } : { ok: false, reason: "unavailable" };
   };
+
+  const vaultFor = (request: RelayRequest): Hex =>
+    request.kind === "pay"
+      ? request.vault
+      : vaultAddress(
+          deployment,
+          request.cancelSigner,
+          request.kind !== "claim" && request.isFallback,
+        );
 
   return {
     relay: async (request: RelayRequest): Promise<RelayResult> => {
@@ -129,8 +191,7 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
       if (request.deadline <= now) return { ok: false, reason: "expired" };
       if (request.deadline > now + MAX_DEADLINE_SECONDS) return { ok: false, reason: "bad-request" };
 
-      const isFallback = request.kind === "cancel" && request.isFallback;
-      const vault = vaultAddress(deployment, request.cancelSigner, isFallback);
+      const vault = vaultFor(request);
       if (pending.has(vault)) return { ok: false, reason: "busy" };
 
       pending.add(vault);
@@ -143,15 +204,15 @@ export const createRelayer = ({ deployment, reader, wallet }: RelayerOptions) =>
       }
     },
 
-    fundTestVault: (vault: Hex, netCents: number): Promise<Hex> => {
-      if (netCents > MAX_NET_CENTS) throw new Error("Amount is over the limit");
-      return mint(vault, fundingCents(netCents));
-    },
-
-    mintTest: async (recipient: Hex, cents: number) => {
-      if (cents > FAUCET_LIMIT_CENTS) throw new Error("Amount is over the limit");
-      const txHash = await mint(recipient, cents);
-      return { txHash, balanceCents: toCents(await balanceOf(recipient)) };
+    giveTestZec: async (recipient: Hex) => {
+      const txHash = await submit({
+        address: zec,
+        abi: testZecAbi,
+        functionName: "mint",
+        args: [recipient, toZats(TEST_ZEC_CENTS)],
+      } as SendableRequest);
+      if (!(await settle(txHash))) throw new Error("Minting failed");
+      return { txHash, balanceCents: zatsToCents(await zecOf(recipient)) };
     },
   };
 };

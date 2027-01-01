@@ -6,6 +6,7 @@ const statuses: Record<RelayFailure, number> = {
   "bad-signature": 400,
   expired: 400,
   "not-funded": 409,
+  "not-enough-zec": 409,
   busy: 429,
   unavailable: 503,
 };

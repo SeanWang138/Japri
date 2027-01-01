@@ -10,6 +10,7 @@ export type Deployment = {
   chainId: number;
   factory: Address;
   token: Address;
+  zec: Address;
 };
 
 export type Delegation = {
