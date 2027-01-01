@@ -25,8 +25,15 @@
   --color-void-ink: #f4f6ff;
 }
 
+@property --browser-bar {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer base {
   :root {
+    --browser-bar: calc(100lvh - 100svh);
     --header: 72px;
     --gutter: 16px;
 
@@ -492,7 +499,7 @@
 
   .stage-frame .garden {
     bottom: auto;
-    height: 100svh;
+    height: 100lvh;
   }
 
   .hero-copy {
@@ -747,21 +754,28 @@
 
   .story {
     position: relative;
-    height: 590svh;
-    margin-bottom: -100svh;
+    height: 590lvh;
+    margin-bottom: -100lvh;
   }
 
   .stage {
     position: sticky;
     top: 0;
-    height: 100svh;
+    height: 100lvh;
     overflow: hidden;
+  }
+
+  .stage-frame .garden {
+    transform: translateY(calc(-1 * var(--browser-bar)));
   }
 
   .stage-frame {
     height: 100%;
     min-height: 0;
     will-change: clip-path;
+    clip-path: inset(
+      var(--header) var(--gutter) calc(var(--gutter) + var(--browser-bar)) round 16px
+    );
   }
 
   .chapters {
@@ -797,7 +811,7 @@
 
   .story-anchor {
     position: absolute;
-    top: 115svh;
+    top: 115lvh;
   }
 
   .chapter-left,
@@ -837,7 +851,7 @@
   @media (width < 64rem) {
     .chapter-left,
     .chapter-right {
-      inset: auto 2rem 12svh;
+      inset: auto 2rem calc(12svh + var(--browser-bar));
       max-width: none;
     }
   }

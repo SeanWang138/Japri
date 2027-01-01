@@ -58,6 +58,8 @@ const below = (element: Element) => element.getBoundingClientRect().top >= windo
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+const browserBar = () => parseFloat(token("--browser-bar")) || 0;
+
 const spread = (count: number, total: number) => ({
   duration: total * 0.5,
   stagger: count > 1 ? (total * 0.5) / (count - 1) : 0,
@@ -109,7 +111,13 @@ const story = (wide: boolean) => {
   score
     .fromTo(
       part("frame"),
-      { clipPath: () => `inset(${token("--header")} ${token("--gutter")} ${token("--gutter")} ${token("--gutter")} round 16px)` },
+      {
+        clipPath: () => {
+          const gutter = parseFloat(token("--gutter"));
+          const bottom = gutter + browserBar();
+          return `inset(${token("--header")} ${gutter}px ${bottom}px ${gutter}px round 16px)`;
+        },
+      },
       { clipPath: "inset(0px 0px 0px 0px round 16px)", duration: EXPAND, ease: "power2.inOut" },
       0,
     )
@@ -117,6 +125,12 @@ const story = (wide: boolean) => {
       part("frame"),
       { clipPath: "inset(0px 0px 0px 0px round 0px)", duration: 0.06 },
       EXPAND,
+    )
+    .fromTo(
+      root.querySelector(part("garden")),
+      { y: () => -browserBar() },
+      { y: 0, duration: EXPAND, ease: "power2.inOut" },
+      0,
     )
     .to(part("hero-copy"), { y: () => -PARALLAX * EXPAND * height(), duration: EXPAND }, 0)
     .to(part("hero-copy"), { autoAlpha: 0, duration: EXPAND * 0.6 }, 0.05);
